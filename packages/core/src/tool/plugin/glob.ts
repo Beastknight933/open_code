@@ -7,6 +7,8 @@ import path from "path"
 import { FSUtil } from "@opencode/util/fs-util"
 import type { ProjectWorkspace } from "@opencode/schema/project-workspace"
 import { Environment } from "../../environment/index.js"
+import { toolFailure } from "../runtime.js"
+import { ToolSearch } from "../search.js"
 import { FileSystem } from "../../filesystem.js"
 import { Location } from "../../location.js"
 import { FileAccess } from "../../file-access.js"
@@ -50,7 +52,6 @@ export const toModelContent = (entries: EncodedOutput, truncated = false) => {
 export const Plugin = {
   id: "opencode.tool.glob",
   effect: Effect.fn("GlobTool.Plugin")(function* (ctx: Context) {
-    const environment = yield* Environment.Service
     const ripgrep = yield* Ripgrep.Service
     const location = yield* Location.Service
     const access = yield* FileAccess.Service
@@ -68,61 +69,100 @@ export const Plugin = {
           execute: (input, context) =>
             Effect.gen(function* () {
               const searchPath = input.path === "undefined" || input.path === "null" ? undefined : input.path
-              const source = { type: "tool" as const, messageID: context.messageID, id: context.id }
-              const folders = Option.isSome(mfwOption)
-                ? yield* mfwOption.value.listFolders(location.project.id).pipe(Effect.orElseSucceed(() => []))
-                : []
-
+              const target = yield* access.resolve({ path: searchPath ?? ".", kind: "directory" })
+              yield* ToolSearch.available(target.environment)
+              yield* access.authorizeExternal([target], context)
+              yield* permission.assert({
+                action: name,
+                resources: [input.pattern],
+                save: ["*"],
+                metadata: {
+                  root: searchPath ?? ".",
+                  path: input.path,
+                  hidden: input.hidden,
+                  limit: input.limit,
+                },
+                ...Permission.invocation(context),
+              })
+              const folders =
+                (searchPath === undefined || searchPath === ".") && target.environment.local && Option.isSome(mfwOption)
+                  ? yield* mfwOption.value.listFolders(location.project.id).pipe(Effect.orElseSucceed(() => []))
+                  : []
               const limit = input.limit ?? FileSystem.DEFAULT_SEARCH_LIMIT
 
-              // Specific directory path requested
-              if (searchPath !== undefined && searchPath !== ".") {
-                const target = yield* access.resolve({ path: searchPath, kind: "directory" })
-                yield* access.authorizeExternal([target], context)
-                yield* permission.assert({
-                  action: name,
-                  resources: [input.pattern],
-                  save: ["*"],
-                  metadata: {
-                    root: searchPath,
-                    path: searchPath,
-                    hidden: input.hidden,
-                    limit: input.limit,
-                  },
-                  sessionID: context.sessionID,
-                  agent: context.agent,
-                  source,
-                })
-                const type = yield* Environment.typeFollowing(environment.files, target.absolute).pipe(
-                  Effect.catchTag("Environment.NotFound", () =>
-                    Effect.fail(new ToolFailure({ message: `Search path does not exist: ${searchPath}` })),
-                  ),
+              if (folders.length > 1) {
+                const activeFolders: ProjectWorkspace.WorkspaceFolder[] = []
+                const seenPaths = new Set<string>()
+                for (const folder of folders) {
+                  if (folder.status !== "active") continue
+                  const resolved = FSUtil.resolve(folder.path)
+                  if (seenPaths.has(resolved)) continue
+                  seenPaths.add(resolved)
+                  const folderExists = yield* Environment.exists(target.environment.files, folder.path).pipe(
+                    Effect.orElseSucceed(() => false),
+                  )
+                  if (folderExists) activeFolders.push(folder)
+                }
+                const searchRoots = activeFolders.filter(
+                  (candidate) =>
+                    !activeFolders.some(
+                      (other) => other !== candidate && FSUtil.contains(other.path, candidate.path),
+                    ),
                 )
-                if (type !== "directory")
-                  return yield* Effect.fail(
-                    new ToolFailure({ message: `Search path is not a directory: ${searchPath}` }),
-                  )
-                const root = target.absolute
-                const rawEntries = yield* ripgrep
-                  .glob({
-                    cwd: root,
-                    pattern: input.pattern,
-                    hidden: input.hidden,
-                    limit: limit + 1,
-                  })
-                  .pipe(
-                    Effect.timeoutOrElse({
-                      duration: FileSystem.DEFAULT_SEARCH_TIMEOUT_MS,
-                      orElse: () =>
-                        Effect.fail(
-                          new ToolFailure({
-                            message: `Search timed out after ${FileSystem.DEFAULT_SEARCH_TIMEOUT_MS / 1_000} seconds. Consider using a more specific path or pattern.`,
-                          }),
-                        ),
+                const collectedEntries: FileSystem.Entry[] = []
+                const collectedModelEntries: Array<EncodedOutput[number]> = []
+                let truncated = false
+                for (const folder of searchRoots) {
+                  if (collectedEntries.length >= limit) {
+                    truncated = true
+                    break
+                  }
+                  const remainingLimit = limit - collectedEntries.length
+                  const result = yield* ToolSearch.bounded(remainingLimit, (boundedLimit) =>
+                    ripgrep.glob({
+                      environment: target.environment,
+                      cwd: folder.path,
+                      pattern: input.pattern,
+                      hidden: input.hidden,
+                      limit: boundedLimit,
                     }),
+                  ).pipe(
+                    Effect.orElseSucceed(() => ({ items: [] as typeof FileSystem.Entry.Type[], truncated: false })),
                   )
+                  if (result.truncated) truncated = true
+                  for (const entry of result.items) {
+                    const full = path.resolve(folder.path, entry.path)
+                    const rel = folder.isPrimary
+                      ? path.relative(folder.path, full)
+                      : path.join(folder.name, path.relative(folder.path, full))
+                    collectedEntries.push(FileSystem.Entry.make({ ...entry, path: RelativePath.make(rel) }))
+                    collectedModelEntries.push({ ...entry, path: full })
+                  }
+                }
+                return {
+                  entries: collectedEntries.slice(0, limit),
+                  modelEntries: collectedModelEntries.slice(0, limit),
+                  truncated,
+                }
+              }
 
-                const entries = rawEntries.map((entry) => {
+              const type = yield* ToolSearch.pathType(target.environment.files, target.absolute, searchPath ?? ".")
+              if (type !== "directory")
+                return yield* Effect.fail(
+                  new ToolFailure({ message: `Search path is not a directory: ${searchPath ?? "."}` }),
+                )
+              const root = target.absolute
+              const result = yield* ToolSearch.bounded(limit, (boundedLimit) =>
+                ripgrep.glob({
+                  environment: target.environment,
+                  cwd: root,
+                  pattern: input.pattern,
+                  hidden: input.hidden,
+                  limit: boundedLimit,
+                }),
+              )
+              return {
+                entries: result.items.map((entry) => {
                   const full = path.resolve(root, entry.path)
                   const rel =
                     target.folder && !target.folder.isPrimary
@@ -132,158 +172,12 @@ export const Plugin = {
                     ...entry,
                     path: RelativePath.make(rel),
                   })
-                })
-
-                const modelEntries = rawEntries.map((entry) => ({
+                }),
+                modelEntries: result.items.map((entry) => ({
                   ...entry,
                   path: path.resolve(root, entry.path),
-                }))
-
-                return {
-                  entries: entries.slice(0, limit),
-                  modelEntries: modelEntries.slice(0, limit),
-                  truncated: rawEntries.length > limit,
-                }
-              }
-
-              // Default search across workspace (path is undefined or ".")
-              yield* permission.assert({
-                action: name,
-                resources: [input.pattern],
-                save: ["*"],
-                metadata: {
-                  root: ".",
-                  path: searchPath,
-                  hidden: input.hidden,
-                  limit: input.limit,
-                },
-                sessionID: context.sessionID,
-                agent: context.agent,
-                source,
-              })
-
-              // Single-root project fallback
-              if (folders.length <= 1) {
-                const root = location.directory
-                const entries = yield* ripgrep
-                  .glob({
-                    cwd: root,
-                    pattern: input.pattern,
-                    hidden: input.hidden,
-                    limit: limit + 1,
-                  })
-                  .pipe(
-                    Effect.timeoutOrElse({
-                      duration: FileSystem.DEFAULT_SEARCH_TIMEOUT_MS,
-                      orElse: () =>
-                        Effect.fail(
-                          new ToolFailure({
-                            message: `Search timed out after ${FileSystem.DEFAULT_SEARCH_TIMEOUT_MS / 1_000} seconds. Consider using a more specific path or pattern.`,
-                          }),
-                        ),
-                    }),
-                    Effect.map((result) =>
-                      result.map((entry) =>
-                        FileSystem.Entry.make({
-                          ...entry,
-                          path: RelativePath.make(path.relative(location.directory, path.resolve(root, entry.path))),
-                        }),
-                      ),
-                    ),
-                  )
-
-                const modelEntries = entries.map((entry) => ({
-                  ...entry,
-                  path: path.resolve(location.directory, entry.path),
-                }))
-
-                return {
-                  entries: entries.slice(0, limit),
-                  modelEntries: modelEntries.slice(0, limit),
-                  truncated: entries.length > limit,
-                }
-              }
-
-              // Multi-folder search across all active attached roots
-              const activeFolders: ProjectWorkspace.WorkspaceFolder[] = []
-              const seenPaths = new Set<string>()
-
-              for (const folder of folders) {
-                if (folder.status !== "active") continue
-                const resolved = FSUtil.resolve(folder.path)
-                if (seenPaths.has(resolved)) continue
-                seenPaths.add(resolved)
-
-                const exists = yield* Environment.exists(environment.files, folder.path).pipe(
-                  Effect.orElseSucceed(() => false),
-                )
-                if (!exists) continue
-
-                activeFolders.push(folder)
-              }
-
-              // Filter out duplicate nested roots
-              const searchRoots = activeFolders.filter(
-                (candidate) =>
-                  !activeFolders.some(
-                    (other) => other !== candidate && FSUtil.contains(other.path, candidate.path),
-                  ),
-              )
-
-              const collectedEntries: FileSystem.Entry[] = []
-              const collectedModelEntries: Array<EncodedOutput[number]> = []
-              let truncated = false
-
-              for (const folder of searchRoots) {
-                if (collectedEntries.length >= limit) {
-                  truncated = true
-                  break
-                }
-                const remainingLimit = limit - collectedEntries.length
-                const folderEntries = yield* ripgrep
-                  .glob({
-                    cwd: folder.path,
-                    pattern: input.pattern,
-                    hidden: input.hidden,
-                    limit: remainingLimit + 1,
-                  })
-                  .pipe(
-                    Effect.timeoutOrElse({
-                      duration: FileSystem.DEFAULT_SEARCH_TIMEOUT_MS,
-                      orElse: () =>
-                        Effect.fail(
-                          new ToolFailure({
-                            message: `Search timed out after ${FileSystem.DEFAULT_SEARCH_TIMEOUT_MS / 1_000} seconds. Consider using a more specific path or pattern.`,
-                          }),
-                        ),
-                    }),
-                    Effect.orElseSucceed(() => [] as typeof FileSystem.Entry.Type[]),
-                  )
-
-                if (folderEntries.length > remainingLimit) {
-                  truncated = true
-                }
-
-                for (const entry of folderEntries.slice(0, remainingLimit)) {
-                  const full = path.resolve(folder.path, entry.path)
-                  const rel = folder.isPrimary
-                    ? path.relative(folder.path, full)
-                    : path.join(folder.name, path.relative(folder.path, full))
-
-                  collectedEntries.push(
-                    FileSystem.Entry.make({
-                      ...entry,
-                      path: RelativePath.make(rel),
-                    }),
-                  )
-                  collectedModelEntries.push({ ...entry, path: full })
-                }
-              }
-
-              return {
-                entries: collectedEntries.slice(0, limit),
-                modelEntries: collectedModelEntries.slice(0, limit),
-                truncated,
+                })),
+                truncated: result.truncated,
               }
             }).pipe(
               Effect.map((result) => ({
@@ -292,9 +186,9 @@ export const Plugin = {
                 metadata: { count: result.entries.length, truncated: result.truncated },
               })),
               Effect.mapError((error) =>
-                error instanceof ToolFailure
-                  ? error
-                  : new ToolFailure({ message: `Unable to find files matching ${input.pattern}`, error }),
+                error instanceof Ripgrep.InvalidGlobError
+                  ? new ToolFailure({ message: `Invalid glob in pattern ${error.message}` })
+                  : toolFailure(`Unable to find files matching ${input.pattern}`)(error),
               ),
             ),
         }),

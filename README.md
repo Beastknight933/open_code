@@ -1,14 +1,16 @@
 <p align="center">
-  <picture>
-    <source srcset="packages/console/app/src/asset/logo-ornate-dark.svg" media="(prefers-color-scheme: dark)">
-    <source srcset="packages/console/app/src/asset/logo-ornate-light.svg" media="(prefers-color-scheme: light)">
-    <img src="packages/console/app/src/asset/logo-ornate-light.svg" alt="OpenCode logo" width="120">
-  </picture>
+  <a href="https://github.com/Beastknight933/open_code">
+    <picture>
+      <source srcset=".github/assets/logo-ornate-dark.svg" media="(prefers-color-scheme: dark)">
+      <source srcset=".github/assets/logo-ornate-light.svg" media="(prefers-color-scheme: light)">
+      <img src=".github/assets/logo-ornate-light.svg" alt="OpenCode logo">
+    </picture>
+  </a>
 </p>
 
 # Enhanced OpenCode — Universal Agent Ecosystem
 
-> A production-grade enhanced fork of [OpenCode](https://github.com/anomalyco/opencode) featuring the **Universal Agent Extension Compatibility Engine (UECE)**, a unified **Customization Center**, and **Dynamic Multi-Folder Workspaces**.
+> An independently maintained enhanced distribution built on [OpenCode](https://github.com/anomalyco/opencode) **v2.6.7**, featuring the **Universal Agent Extension Compatibility Engine (UECE)**, a unified **Customization Center** (native Rune plugins), and **Dynamic Multi-Folder Workspaces**. Not affiliated with or built by the upstream OpenCode team.
 
 ---
 
@@ -20,9 +22,17 @@ Enhanced OpenCode extends the official OpenCode platform into a universal hub fo
 - Run **Google Antigravity** skills and bundles directly inside OpenCode.
 - Import **Claude Code** `CLAUDE.md` and Claude Desktop MCP configurations.
 - Parse and apply **Cursor** `.cursorrules` and `.cursor/rules/*.mdc` with frontmatter glob targeting.
-- Manage multi-repository codebases using **Dynamic Multi-Folder Workspaces**.
-- Inspect, test, and sandbox all extensions through a centralized **Customization Center**.
-- Preserve existing OpenCode configurations with **Fork Data Isolation**.
+- Manage multi-repository codebases using **Dynamic Multi-Folder Workspaces** and **Multi-Root VFS**.
+- Inspect, test, and manage extensions through a centralized **Customization Center** (migrated to native OpenCode Rune plugins in `packages/desktop/plugins/`).
+- Preserve existing OpenCode configurations with **`opencode-enhanced` Data Isolation**.
+
+### Upstream OpenCode v2.6.7 Desktop Architecture
+
+Starting with upstream OpenCode `v2.6.0`, the Desktop and Web UI moved from Electron/Solid.js to **OpenCode (Rune)** — a native Rust/WGPU app with WebGPU browser builds (`packages/desktop/apps/web`) and hot-reloadable Psychoscript JS plugins (`packages/desktop/plugins/`). Run locally from source with:
+
+```bash
+bun dev:desktop   # runs: cd packages/desktop && cargo run -p opencode-desktop
+```
 
 ---
 

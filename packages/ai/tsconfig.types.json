@@ -6,12 +6,16 @@
     "rootDir": "."
   },
   "include": [
-    "example/**/*.ts",
+    "examples/**/*.ts",
+    "script/examples.ts",
+    "script/promise-surface.ts",
+    "test/examples.test.ts",
+    "test/promise-surface.test.ts",
+    "test/examples-runner.ts",
     "test/**/*.types.ts",
     "test/loop.test.ts",
     "test/promise.test.ts",
     "test/testing.test.ts",
-    "test/testing-media.test.ts",
     "test/provider/checkpoint.test.ts"
   ]
 }
