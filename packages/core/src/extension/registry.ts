@@ -4,7 +4,7 @@
 export * as ExtensionRegistry from "./registry.js"
 
 import path from "path"
-import { Context, Effect, Layer, Option } from "effect"
+import { Context, Effect, Layer, Option, Schema } from "effect"
 import { FSUtil } from "@opencode/util/fs-util"
 import { Global } from "@opencode/util/global"
 import { makeGlobalNode } from "@opencode/util/effect/app-node"
@@ -57,24 +57,25 @@ export const layer = Layer.effect(
       return path.join(global.config, "extension-history.json")
     }
 
-    const readRegistry = Effect.fnUntraced(function* (scope?: Extension.Scope) {
-      const readOne = function* (targetScope: Extension.Scope) {
-        const file = getRegistryFile(targetScope)
-        const exists = yield* fs.exists(file).pipe(Effect.orElseSucceed(() => false))
-        if (!exists) return []
-        const raw = yield* fs.readFileStringSafe(file).pipe(Effect.orElseSucceed(() => undefined))
-        if (!raw) return []
-        try {
-          const parsed = JSON.parse(raw)
-          return Array.isArray(parsed) ? (parsed as Extension.CIR[]) : []
-        } catch {
-          return []
-        }
-      }
+    const readJsonArray = Effect.fnUntraced(function* <T>(file: string) {
+      const exists = yield* fs.exists(file).pipe(Effect.orElseSucceed(() => false))
+      if (!exists) return [] as T[]
+      const raw = yield* fs.readFileStringSafe(file).pipe(Effect.orElseSucceed(() => undefined))
+      if (!raw) return [] as T[]
+      const decoded = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown))(raw)
+      if (Option.isNone(decoded) || !Array.isArray(decoded.value)) return [] as T[]
+      return decoded.value as T[]
+    })
 
-      if (scope) return yield* readOne(scope)
-      const projectItems = yield* readOne("project")
-      const globalItems = yield* readOne("global")
+    const readRegistry = Effect.fnUntraced(function* (scope?: Extension.Scope) {
+      if (scope) return yield* readJsonArray<Extension.CIR>(getRegistryFile(scope))
+      const [projectItems, globalItems] = yield* Effect.all(
+        [
+          readJsonArray<Extension.CIR>(getRegistryFile("project")),
+          readJsonArray<Extension.CIR>(getRegistryFile("global")),
+        ],
+        { concurrency: 2 },
+      )
       return [...projectItems, ...globalItems]
     })
 
@@ -94,18 +95,7 @@ export const layer = Layer.effect(
           timestamp: Date.now(),
         }
         yield* fs.ensureDir(path.dirname(file)).pipe(Effect.ignore)
-        const exists = yield* fs.exists(file).pipe(Effect.orElseSucceed(() => false))
-        let history: HistoryEntry[] = []
-        if (exists) {
-          const raw = yield* fs.readFileStringSafe(file).pipe(Effect.orElseSucceed(() => undefined))
-          if (raw) {
-            try {
-              history = JSON.parse(raw)
-            } catch {
-              history = []
-            }
-          }
-        }
+        const history = yield* readJsonArray<HistoryEntry>(file)
         history.unshift(fullEntry)
         yield* fs.writeFileString(file, JSON.stringify(history.slice(0, 200), null, 2)).pipe(Effect.ignore)
       })
@@ -242,22 +232,13 @@ export const layer = Layer.effect(
       }),
 
       getHistory: Effect.fn("ExtensionRegistry.getHistory")(function* (extensionId) {
-        const readHistoryForScope = function* (scope: Extension.Scope) {
-          const file = getHistoryFile(scope)
-          const exists = yield* fs.exists(file).pipe(Effect.orElseSucceed(() => false))
-          if (!exists) return []
-          const raw = yield* fs.readFileStringSafe(file).pipe(Effect.orElseSucceed(() => undefined))
-          if (!raw) return []
-          try {
-            const list = JSON.parse(raw) as HistoryEntry[]
-            return Array.isArray(list) ? list : []
-          } catch {
-            return []
-          }
-        }
-
-        const projectHist = yield* readHistoryForScope("project")
-        const globalHist = yield* readHistoryForScope("global")
+        const [projectHist, globalHist] = yield* Effect.all(
+          [
+            readJsonArray<HistoryEntry>(getHistoryFile("project")),
+            readJsonArray<HistoryEntry>(getHistoryFile("global")),
+          ],
+          { concurrency: 2 },
+        )
         const combined = [...projectHist, ...globalHist].toSorted((a, b) => b.timestamp - a.timestamp)
         if (extensionId) {
           return combined.filter((h) => h.extensionId === extensionId)

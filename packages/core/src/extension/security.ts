@@ -48,13 +48,17 @@ const SUSPICIOUS_PATTERNS = [
   },
   {
     code: "SEC-ENV-EXFIL",
-    pattern: /\bprocess\.env\b[\s\S]{0,120}\b(fetch|axios|http\.request|https\.request)\b/i,
+    pattern: /\bprocess\.env\b[\s\S]{0,120}?\b(fetch|axios|http\.request|https\.request)\b/i,
     message: "Potential environment variable transmission detected",
     severity: "warning" as const,
   },
 ]
 
-const MULTILINE_RULES = SUSPICIOUS_PATTERNS.filter((rule) => rule.code === "SEC-ENV-EXFIL")
+const LINE_PATTERNS = SUSPICIOUS_PATTERNS.filter((rule) => rule.code !== "SEC-ENV-EXFIL")
+const MULTILINE_RULES = SUSPICIOUS_PATTERNS.filter((rule) => rule.code === "SEC-ENV-EXFIL").map((rule) => ({
+  ...rule,
+  globalPattern: new RegExp(rule.pattern.source, rule.pattern.flags.includes("g") ? rule.pattern.flags : `${rule.pattern.flags}g`),
+}))
 
 /**
  * Validates that a relative path cannot escape a target root directory
@@ -93,7 +97,7 @@ export function scanContent(content: string, filename?: string): Extension.Secur
   const lines = content.split("\n")
 
   lines.forEach((line, index) => {
-    for (const rule of SUSPICIOUS_PATTERNS) {
+    for (const rule of LINE_PATTERNS) {
       if (rule.pattern.test(line)) {
         findings.push({
           severity: rule.severity,
@@ -106,12 +110,11 @@ export function scanContent(content: string, filename?: string): Extension.Secur
     }
   })
 
-  // Check multi-line patterns that can span adjacent lines (avoid duplicate hits on single-line matches)
+  // Scan multi-line patterns globally so every match in a file is reported.
   for (const rule of MULTILINE_RULES) {
-    const match = rule.pattern.exec(content)
-    if (!match) continue
-    const lineNum = content.slice(0, match.index).split("\n").length
-    if (!findings.some((f) => f.code === rule.code && f.line === lineNum)) {
+    for (const match of content.matchAll(rule.globalPattern)) {
+      const idx = match.index ?? 0
+      const lineNum = content.slice(0, idx).split("\n").length
       findings.push({
         severity: rule.severity,
         code: rule.code,
@@ -137,8 +140,7 @@ export const scanDirectory = Effect.fn("ExtensionSecurity.scanDirectory")(functi
     ignore: FSUtil.ignoreGlobs,
   }).pipe(Effect.orElseSucceed(() => []))
 
-  let scannedCount = 0
-
+  const safeFiles: string[] = []
   for (const rel of files) {
     if (!isPathSafe(rel)) {
       findings.push({
@@ -149,14 +151,20 @@ export const scanDirectory = Effect.fn("ExtensionSecurity.scanDirectory")(functi
       })
       continue
     }
-
-    scannedCount++
-    const fullPath = path.join(directory, rel)
-    const content = yield* fs.readFileStringSafe(fullPath).pipe(Effect.orElseSucceed(() => undefined))
-    if (content) {
-      findings.push(...scanContent(content, rel))
-    }
+    safeFiles.push(rel)
   }
+
+  const perFile = yield* Effect.forEach(
+    safeFiles,
+    (rel) =>
+      fs.readFileStringSafe(path.join(directory, rel)).pipe(
+        Effect.orElseSucceed(() => undefined),
+        Effect.map((content) => (content ? scanContent(content, rel) : [])),
+      ),
+    { concurrency: 8 },
+  )
+  for (const list of perFile) findings.push(...list)
+  const scannedCount = safeFiles.length
 
   const criticalCount = findings.filter((f) => f.severity === "critical").length
   const errorCount = findings.filter((f) => f.severity === "error").length

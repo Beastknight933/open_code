@@ -96,43 +96,45 @@ export const layer = Layer.effect(
         const result: ProjectWorkspace.WorkspaceFolder[] = [...manifestFolders]
 
         if (!result.some((f) => f.path === canonical)) {
-          const exists = yield* fs.existsSafe(canonical)
           result.unshift({
             id: Hash.fast(`folder:${canonical}`),
             projectID,
             path: canonical,
             name: path.basename(canonical) || canonical,
             isPrimary: true,
-            status: exists ? "active" : "missing",
+            status: "missing",
             addedAt: Date.now(),
           })
         }
 
         for (const wt of dbWorktrees) {
           if (!result.some((f) => f.path === wt.directory)) {
-            const exists = yield* fs.existsSafe(wt.directory)
             result.push({
               id: Hash.fast(`folder:${wt.directory}`),
               projectID,
               path: wt.directory,
               name: path.basename(wt.directory) || wt.directory,
               isPrimary: wt.directory === canonical,
-              status: exists ? "active" : "missing",
+              status: "missing",
               addedAt: wt.time_created,
             })
           }
         }
 
-        const refreshed: ProjectWorkspace.WorkspaceFolder[] = []
-        for (const f of result) {
-          const exists = yield* fs.existsSafe(f.path)
-          refreshed.push({
-            ...f,
-            status: exists ? "active" : "missing",
-          })
-        }
-
-        return refreshed
+        // Stat every folder exactly once, concurrently.
+        return yield* Effect.forEach(
+          result,
+          (folder) =>
+            fs.existsSafe(folder.path).pipe(
+              Effect.map(
+                (exists): ProjectWorkspace.WorkspaceFolder => ({
+                  ...folder,
+                  status: exists ? "active" : "missing",
+                }),
+              ),
+            ),
+          { concurrency: 8 },
+        )
       })
 
     return Service.of({
@@ -188,33 +190,33 @@ export const layer = Layer.effect(
       }),
 
       addFolders: Effect.fn("MultiFolderWorkspace.addFolders")(function* (input) {
-        const added: ProjectWorkspace.WorkspaceFolder[] = []
-        for (const item of input.folders) {
-          const canonical = yield* getCanonical(input.projectID)
-          if (!canonical) {
-            return yield* Effect.fail(new Error(`Project not found: ${input.projectID}`))
-          }
+        const canonical = yield* getCanonical(input.projectID)
+        if (!canonical) {
+          return yield* Effect.fail(new Error(`Project not found: ${input.projectID}`))
+        }
 
+        const folders = [...(yield* listFoldersInternal(input.projectID))]
+        const byPath = new Map(folders.map((f) => [f.path, f]))
+        const added: ProjectWorkspace.WorkspaceFolder[] = []
+        let dirty = false
+
+        for (const item of input.folders) {
           const resolved = AbsolutePath.make(yield* fs.resolve(item.directory))
-          const existingFolders = yield* listFoldersInternal(input.projectID)
-          const duplicate = existingFolders.find((f) => f.path === resolved)
+          const duplicate = byPath.get(resolved)
           if (duplicate) {
             added.push(duplicate)
             continue
           }
 
           const exists = yield* fs.existsSafe(resolved)
-          const name = item.name || path.basename(resolved) || resolved
           const driveMatch = resolved.match(/^([A-Za-z]:)/)
-          const drive = driveMatch ? driveMatch[1] : undefined
-
           const folder: ProjectWorkspace.WorkspaceFolder = {
             id: Hash.fast(`folder:${resolved}`),
             projectID: input.projectID,
             path: resolved,
-            name,
+            name: item.name || path.basename(resolved) || resolved,
             isPrimary: false,
-            drive,
+            drive: driveMatch ? driveMatch[1] : undefined,
             status: exists ? "active" : "missing",
             addedAt: Date.now(),
           }
@@ -230,11 +232,13 @@ export const layer = Layer.effect(
             .run()
             .pipe(Effect.orDie)
 
-          const filtered = existingFolders.filter((f) => f.path !== resolved)
-          filtered.push(folder)
-          yield* writeManifest(canonical, filtered)
+          byPath.set(resolved, folder)
+          folders.push(folder)
           added.push(folder)
+          dirty = true
         }
+
+        if (dirty) yield* writeManifest(canonical, folders)
         return added
       }),
 
@@ -327,42 +331,41 @@ export const layer = Layer.effect(
 
       getUnifiedTree: Effect.fn("MultiFolderWorkspace.getUnifiedTree")(function* (projectID) {
         const folders = yield* listFoldersInternal(projectID)
-        const tree: UnifiedNode[] = []
-
-        for (const folder of folders) {
-          const exists = yield* fs.existsSafe(folder.path)
-          if (!exists) {
-            tree.push({
-              name: folder.name,
-              path: folder.path,
-              type: "directory",
-              isRootFolder: true,
-              status: "missing",
-              children: [],
-            })
-            continue
-          }
-
-          const entries = yield* fs.readDirectoryEntries(folder.path).pipe(Effect.orElseSucceed(() => []))
-          const children: UnifiedNode[] = entries
-            .filter((e) => !e.name.startsWith(".git") && !e.name.startsWith(".opencode"))
-            .map((e) => ({
-              name: e.name,
-              path: path.join(folder.path, e.name),
-              type: e.type === "Directory" ? "directory" : "file",
-            }))
-
-          tree.push({
-            name: folder.name,
-            path: folder.path,
-            type: "directory",
-            isRootFolder: true,
-            status: "active",
-            children,
-          })
-        }
-
-        return tree
+        return yield* Effect.forEach(
+          folders,
+          (folder) => {
+            if (folder.status !== "active") {
+              return Effect.succeed<UnifiedNode>({
+                name: folder.name,
+                path: folder.path,
+                type: "directory",
+                isRootFolder: true,
+                status: "missing",
+                children: [],
+              })
+            }
+            return fs.readDirectoryEntries(folder.path).pipe(
+              Effect.orElseSucceed(() => []),
+              Effect.map(
+                (entries): UnifiedNode => ({
+                  name: folder.name,
+                  path: folder.path,
+                  type: "directory",
+                  isRootFolder: true,
+                  status: "active",
+                  children: entries
+                    .filter((e) => !e.name.startsWith(".git") && !e.name.startsWith(".opencode"))
+                    .map((e) => ({
+                      name: e.name,
+                      path: path.join(folder.path, e.name),
+                      type: e.type === "Directory" ? "directory" : "file",
+                    })),
+                }),
+              ),
+            )
+          },
+          { concurrency: 8 },
+        )
       }),
     })
   }),

@@ -3,7 +3,7 @@
 
 export * as UniversalMcpManager from "./manager.js"
 
-import { Effect } from "effect"
+import { Effect, Option, Schema } from "effect"
 import { Mcp } from "@opencode/schema/mcp"
 
 export interface ImportResult {
@@ -12,69 +12,59 @@ export interface ImportResult {
   readonly count: number
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function parseMcpServerMap(
+  rawJson: string,
+  pickServers: (data: Record<string, unknown>) => unknown,
+): Record<string, Mcp.ServerConfig> {
+  const result: Record<string, Mcp.ServerConfig> = {}
+  const decoded = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Unknown))(rawJson)
+  if (Option.isNone(decoded) || !isRecord(decoded.value)) return result
+  const servers = pickServers(decoded.value)
+  if (!isRecord(servers)) return result
+
+  for (const [name, cfg] of Object.entries(servers)) {
+    if (!isRecord(cfg)) continue
+    if (cfg.command) {
+      const args = Array.isArray(cfg.args) ? cfg.args.map(String) : []
+      result[name] = Mcp.LocalConfig.make({
+        type: "local",
+        command: [String(cfg.command), ...args],
+        environment: isRecord(cfg.env) ? (cfg.env as Record<string, string>) : undefined,
+        cwd: cfg.cwd ? String(cfg.cwd) : undefined,
+      })
+      continue
+    }
+    if (cfg.url) {
+      result[name] = Mcp.RemoteConfig.make({
+        type: "remote",
+        url: String(cfg.url),
+        headers: isRecord(cfg.headers) ? (cfg.headers as Record<string, string>) : undefined,
+      })
+    }
+  }
+  return result
+}
+
 /**
  * Parses and translates Claude Desktop MCP configuration (claude_desktop_config.json)
  * into OpenCode MCP ServerConfig records.
  */
 export function importClaudeDesktopConfig(rawJson: string): Record<string, Mcp.ServerConfig> {
-  const result: Record<string, Mcp.ServerConfig> = {}
-  try {
-    const data = JSON.parse(rawJson)
-    const servers = (data.mcpServers ?? {}) as Record<string, any>
-    for (const [name, cfg] of Object.entries(servers)) {
-      if (cfg.command) {
-        const args = Array.isArray(cfg.args) ? cfg.args.map(String) : []
-        const command = [String(cfg.command), ...args]
-        result[name] = Mcp.LocalConfig.make({
-          type: "local",
-          command,
-          environment: cfg.env ? (cfg.env as Record<string, string>) : undefined,
-          cwd: cfg.cwd ? String(cfg.cwd) : undefined,
-        })
-      } else if (cfg.url) {
-        result[name] = Mcp.RemoteConfig.make({
-          type: "remote",
-          url: String(cfg.url),
-          headers: cfg.headers ? (cfg.headers as Record<string, string>) : undefined,
-        })
-      }
-    }
-  } catch {
-    // Return empty on JSON parse error
-  }
-  return result
+  return parseMcpServerMap(rawJson, (data) => data.mcpServers)
 }
 
 /**
  * Parses and translates Cursor MCP configuration into OpenCode MCP ServerConfig records.
  */
 export function importCursorConfig(rawJson: string): Record<string, Mcp.ServerConfig> {
-  const result: Record<string, Mcp.ServerConfig> = {}
-  try {
-    const data = JSON.parse(rawJson)
-    const servers = (data.mcpServers ?? data.mcp?.servers ?? {}) as Record<string, any>
-    for (const [name, cfg] of Object.entries(servers)) {
-      if (cfg.command) {
-        const args = Array.isArray(cfg.args) ? cfg.args.map(String) : []
-        const command = [String(cfg.command), ...args]
-        result[name] = Mcp.LocalConfig.make({
-          type: "local",
-          command,
-          environment: cfg.env ? (cfg.env as Record<string, string>) : undefined,
-          cwd: cfg.cwd ? String(cfg.cwd) : undefined,
-        })
-      } else if (cfg.url) {
-        result[name] = Mcp.RemoteConfig.make({
-          type: "remote",
-          url: String(cfg.url),
-          headers: cfg.headers ? (cfg.headers as Record<string, string>) : undefined,
-        })
-      }
-    }
-  } catch {
-    // Return empty on JSON parse error
-  }
-  return result
+  return parseMcpServerMap(rawJson, (data) => {
+    if (data.mcpServers) return data.mcpServers
+    return isRecord(data.mcp) ? data.mcp.servers : undefined
+  })
 }
 
 /**
