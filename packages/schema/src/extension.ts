@@ -6,7 +6,16 @@ export * as Extension from "./extension.js"
 import { Schema } from "effect"
 import { optional } from "./schema.js"
 
-export const Platform = Schema.Literals(["opencode", "claude", "codex", "antigravity", "cursor", "custom"]).annotate({
+export const Platform = Schema.Literals([
+  "opencode",
+  "claude",
+  "codex",
+  "antigravity",
+  "cursor",
+  "deepseek-harness",
+  "cordis",
+  "custom",
+]).annotate({
   identifier: "Extension.Platform",
   description: "Originating AI agent ecosystem or extension platform.",
 })
@@ -77,10 +86,27 @@ export const Scope = Schema.Literals(["global", "project"]).annotate({
 })
 export type Scope = typeof Scope.Type
 
-export const ExecutionMode = Schema.Literals(["native", "adapted", "shim", "sandboxed"]).annotate({
+export const ExecutionMode = Schema.Literals(["native", "adapted", "shim", "sandboxed", "runtime-host"]).annotate({
   identifier: "Extension.ExecutionMode",
 })
 export type ExecutionMode = typeof ExecutionMode.Type
+
+export const RuntimeRequirements = Schema.Struct({
+  runtimeID: Schema.String,
+  minVersion: optional(Schema.String),
+  nodeRange: optional(Schema.String),
+  pinnedCommit: optional(Schema.String),
+  hostCapabilities: optional(Schema.Array(Schema.String)),
+}).annotate({ identifier: "Extension.RuntimeRequirements" })
+export interface RuntimeRequirements extends Schema.Schema.Type<typeof RuntimeRequirements> {}
+
+export const CordisMetadata = Schema.Struct({
+  inject: optional(Schema.Array(Schema.String)),
+  provides: optional(Schema.Array(Schema.String)),
+  bundlePatch: optional(Schema.String),
+  pluginKind: optional(Schema.Literals(["plugin", "bundle", "profile"])),
+}).annotate({ identifier: "Extension.CordisMetadata" })
+export interface CordisMetadata extends Schema.Schema.Type<typeof CordisMetadata> {}
 
 export const McpToolDescriptor = Schema.Struct({
   name: Schema.String,
@@ -114,6 +140,11 @@ export const CIR = Schema.Struct({
   adapterVersion: optional(Schema.String),
   tools: optional(Schema.Array(McpToolDescriptor)),
   security: optional(SecurityReport),
+  schemaVersion: optional(Schema.Literals([1, 2])),
+  targetRuntime: optional(Schema.String),
+  runtimeRequirements: optional(RuntimeRequirements),
+  cordisMetadata: optional(CordisMetadata),
+  unsupportedFeatures: optional(Schema.Array(Schema.String)),
   metadata: Schema.Record(Schema.String, Schema.Unknown),
   error: optional(Schema.String),
 }).annotate({ identifier: "Extension.CIR" })

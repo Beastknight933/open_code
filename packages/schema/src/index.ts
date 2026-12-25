@@ -41,6 +41,7 @@ export { Question } from "./question.js"
 export { Workspace } from "./workspace.js"
 export { Extension } from "./extension.js"
 export { ProjectWorkspace } from "./project-workspace.js"
+export { AgentRuntime } from "./runtime.js"
 export {
   Prompt,
   PromptMention,

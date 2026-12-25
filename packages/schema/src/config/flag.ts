@@ -53,11 +53,13 @@ export const registry = {
   no_project: "Start desktop sessions without choosing a project, each in its own persistent working directory.",
   sidebar_multi_select:
     "In the desktop and web app sidebar, select several sessions or tabs with shift-click and cmd/ctrl-click and act on them together: archive, delete, pin, mute, mark read, regenerate titles and close tabs.",
+  multi_runtime:
+    "Enable the unified multi-runtime platform (Zevrik native + optional DeepSeek Harness Cordis runtime), task-graph orchestration, and /api/experimental/runtime endpoints.",
 } as const satisfies Record<string, string>
 export type Key = keyof typeof registry
 
 /** Flags the server reports to clients at `GET /api/experimental/flag`, so they can adapt their UI. */
-export const ui: readonly Key[] = ["full_codemode", "mcp_apps", "sidebar_multi_select", "no_project"]
+export const ui: readonly Key[] = ["full_codemode", "mcp_apps", "sidebar_multi_select", "no_project", "multi_runtime"]
 
 export const optInOnly: ReadonlySet<Key> = new Set(["todo", "model_speeds"])
 

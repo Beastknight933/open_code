@@ -16,6 +16,9 @@ export interface PluginInspectionReport {
   readonly originPlatform: Extension.Platform
   readonly entryPoint?: string
   readonly isNative: boolean
+  readonly targetRuntime?: string
+  readonly executionMode?: Extension.ExecutionMode
+  readonly cordisMetadata?: Extension.CordisMetadata
   readonly dependencies: Record<string, string>
   readonly tools: string[]
   readonly hooks: string[]
@@ -88,8 +91,20 @@ export const inspect = Effect.fn("PluginAdapter.inspect")(function* (pluginDir: 
   const peerDeps = asStringRecord(pkg.peerDependencies)
   const devDeps = asStringRecord(pkg.devDependencies)
   const isNative = Boolean(deps["@opencode/plugin"] || peerDeps["@opencode/plugin"])
+  const dshField =
+    typeof pkg.dsh === "object" && pkg.dsh !== null && !Array.isArray(pkg.dsh)
+      ? (pkg.dsh as Record<string, unknown>)
+      : undefined
+  const isDsh = Boolean(dshField?.bundle || dshField?.profile)
+  const isCordis = !isNative && (isDsh || Boolean(deps["@deepseek-ai/cordis"] || peerDeps["@deepseek-ai/cordis"] || deps["cordis"] || peerDeps["cordis"]))
 
-  const originPlatform: Extension.Platform = isNative ? "opencode" : "custom"
+  const originPlatform: Extension.Platform = isNative
+    ? "opencode"
+    : isDsh
+      ? "deepseek-harness"
+      : isCordis
+        ? "cordis"
+        : "custom"
   const dependencies = { ...deps, ...devDeps }
   const entryPoint =
     typeof pkg.main === "string" ? pkg.main : typeof pkg.module === "string" ? pkg.module : "index.js"
@@ -97,6 +112,7 @@ export const inspect = Effect.fn("PluginAdapter.inspect")(function* (pluginDir: 
   const tools: string[] = []
   const hooks: string[] = []
   const unsupportedFeatures: string[] = []
+  const injectDeps: string[] = []
 
   const srcFiles = yield* fs.scan("**/*.{ts,js}", {
     cwd: pluginDir,
@@ -119,6 +135,45 @@ export const inspect = Effect.fn("PluginAdapter.inspect")(function* (pluginDir: 
     for (const h of content.matchAll(/\b(onInit|onSessionStart|onMessage|beforeToolExecute)\b/g)) {
       if (h[1] && !hooks.includes(h[1])) hooks.push(h[1])
     }
+    if (isCordis) {
+      for (const inj of content.matchAll(/inject\s*[:=]\s*\[([^\]]+)\]/g)) {
+        if (!inj[1]) continue
+        for (const token of inj[1].matchAll(/["']([^"']+)["']/g)) {
+          if (token[1] && !injectDeps.includes(token[1])) injectDeps.push(token[1])
+        }
+      }
+    }
+  }
+
+  if (isCordis) {
+    unsupportedFeatures.push(
+      "Cordis plugins cannot execute inside zevrik-native in-process; route execution to the deepseek-cordis runtime host.",
+    )
+    return {
+      id,
+      name: typeof pkg.name === "string" ? pkg.name : id,
+      version: typeof pkg.version === "string" ? pkg.version : "1.0.0",
+      originPlatform,
+      entryPoint,
+      isNative: false,
+      targetRuntime: "deepseek-cordis",
+      executionMode: "runtime-host" as const,
+      cordisMetadata: {
+        pluginKind: dshField?.profile ? ("profile" as const) : dshField?.bundle ? ("bundle" as const) : ("plugin" as const),
+        bundlePatch: typeof dshField?.bundle === "string" ? dshField.bundle : undefined,
+        inject: injectDeps.length > 0 ? injectDeps : undefined,
+      },
+      dependencies,
+      tools,
+      hooks,
+      permissions: {
+        filesystem: [pluginDir],
+      },
+      // Do NOT falsely emit an OpenCode shim for a Cordis plugin.
+      shimRequired: false,
+      unsupportedFeatures,
+      security,
+    }
   }
 
   return {
@@ -128,6 +183,8 @@ export const inspect = Effect.fn("PluginAdapter.inspect")(function* (pluginDir: 
     originPlatform,
     entryPoint,
     isNative,
+    targetRuntime: isNative ? "zevrik-native" : undefined,
+    executionMode: isNative ? ("native" as const) : ("shim" as const),
     dependencies,
     tools,
     hooks,
@@ -167,7 +224,7 @@ function generateGenericShim(id: string, entryPoint: string, tools: string[]): s
     `export const Plugin = define({`,
     `  id: ${safeId},`,
     `  effect: Effect.fn(function* (ctx) {`,
-    `    Effect.logInfo("Loaded adapted plugin ${id} via compatibility bridge");`,
+    `    Effect.logInfo("Loaded adapted plugin " + ${safeId} + " via compatibility bridge");`,
     `  })`,
     `});`,
   ].join("\n")

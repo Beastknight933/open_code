@@ -64,6 +64,10 @@ const FOREIGN_CAPABILITY_MAPPINGS: Record<
   "antigravity.tools.read_file": { targetApi: "read", strategy: "ReadTool translation" },
   "antigravity.tools.write_file": { targetApi: "write", strategy: "WriteTool translation" },
   "antigravity.tools.edit_file": { targetApi: "edit", strategy: "EditTool translation" },
+  // DeepSeek Harness / Cordis plugins route through the dedicated runtime host (never shimmed lossily)
+  "cordis.plugin.host": { targetApi: "runtime.deepseek-cordis", strategy: "Host natively inside deepseek-cordis runtime" },
+  "cordis.service.inject": { targetApi: "runtime.deepseek-cordis", strategy: "Cordis DI executed inside deepseek-cordis runtime" },
+  "dsh.bundle.compose": { targetApi: "runtime.deepseek-cordis", strategy: "Composed via isolated DSH_HOME profile patch" },
 }
 
 /**
