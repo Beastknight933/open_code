@@ -52,6 +52,7 @@ Measured using `packages/core` modules directly (zero mocked globals; `DeepSeekC
 | `packages/protocol` `test/experimental-identifiers.test.ts` | **PASS — 1 pass, 0 fail (`488 ms`)** |
 | `packages/protocol` `bun run generate` + `packages/client` `bun run generate` | **PASS — 242 endpoints, 1,379 items, 27 flags, 106 plugin defs** |
 | `packages/desktop` `pwsh -File scripts/guardrails.ps1` | **PASS — 14/14 passed (`1.0 s`; native 22/22, web 16/16)** |
+| `packages/desktop` `cargo check -p opencode-desktop` | **PASS — Finished in `7.63 s` (16 pre-existing upstream warnings, 0 new warnings, 0 errors)** |
 
 ---
 
@@ -63,7 +64,7 @@ Measured using `packages/core` modules directly (zero mocked globals; `DeepSeekC
 - `RuntimeSecurityGate`: Zevrik `PermissionPolicy` integration, least-privilege delegation intersection, monotonic deny guards (cannot be bypassed by approval), fail-closed approvals, bounded attribution audit ring.
 - `RuntimeSessionBridge`: metadata binding (`session_v2.metadata.runtime`) + `assertSwitchSafe()` guard.
 - `ModelRouter`: capability-aware deterministic selection over candidate metadata (no hardcoded providers).
-- `RuntimeRegistry`: lazy initialization, runtime selection, failure isolation, health reporting, session inspection.
+- `RuntimeRegistry`: lazy initialization, runtime selection, failure isolation, health reporting, session inspection, and durable `session_v2.metadata.runtime` write-back via `Session.Service.setMetadata()` (JSON-safe, omitting unset optional keys).
 - `TaskGraphOrchestrator`: validated DAG, cycle/duplicate/missing-dep checks, `writeScopes` conflict detection & automatic serialization, parallel disjoint waves, CAS revision bumps, approval checkpoints, retries, failure cascading, cancellation propagation.
 - CIR v2 additive schema (`deepseek-harness`, `cordis`, `runtime-host`, `runtimeRequirements`, `cordisMetadata`), Cordis/DSH detection, honest `PluginAdapter` (refuses fake OpenCode shims for Cordis plugins), `generateGenericShim` `JSON.stringify` log escaping fix.
 - Experimental HTTP API (`/api/experimental/runtime/*`), regenerated OpenAPI / TypeScript SDK / Rust client (`packages/cli-rs`).
@@ -76,7 +77,6 @@ Measured using `packages/core` modules directly (zero mocked globals; `DeepSeekC
 - `ZevrikNativeRuntime.execute()`: dispatches directly when given a `dispatchPrompt` hook or wakes existing durable sessions via `SessionExecution.wake`; creating brand-new multi-step native turns through `/api/experimental/runtime/run` still defers to the primary Session HTTP API rather than bypassing `Session.prompt`.
 - `ModelRouter`: pure selector library implemented and tested; automatic live wiring into `Model.Service` catalog inside `TaskGraphOrchestrator` awaits runtime-level provider selection policy.
 - `runtime-hub` Rune plugin: covers runtimes, agents, default selection, and security audit logs; interactive DAG graph visualization/submission UI is not yet built.
-- `RuntimeRegistry` session bindings: reads `session_v2.metadata.runtime` when present; durable write-back to `session_v2.metadata` on every `execute()` currently tracks in-memory when called outside `Session.setMetadata`.
 
 ### Blocked by Upstream or Host Limitations
 - **Live execution of upstream `@deepseek-ai/dsh`**: Blocked on this Windows host because system Node.js is `v22.21.0` (`< ^24.22.3`) and `pnpm` is not installed. Verified instead against a real spawned stdio JSON-RPC child process fixture implementing the pinned `0.4.0-alpha.1` wire protocol.
@@ -86,8 +86,7 @@ Measured using `packages/core` modules directly (zero mocked globals; `DeepSeekC
 ### Not Implemented
 - Isolated VM/worker sandbox host for Zevrik `PluginAdapter` shims.
 - Full JS/TS AST scanner replacing regex patterns in `ExtensionSecurity`.
-- Interactive Desktop GUI visual smoke test (`cargo run -p opencode-desktop`), Rune Web bundle build (`scripts/web.ps1 -NoServe`), and `cargo check` inside `packages/desktop`.
-- `bun audit` / `cargo audit` dependency vulnerability scans.
+- Interactive Desktop GUI visual launch (`cargo run -p opencode-desktop`), Rune Web bundle build (`scripts/web.ps1 -NoServe`), and `bun audit` / `cargo audit` dependency vulnerability scans.
 - Push to `origin/nightly`, PR, or release publication (explicitly withheld pending authorization).
 
 ---
@@ -95,7 +94,6 @@ Measured using `packages/core` modules directly (zero mocked globals; `DeepSeekC
 ## 5. Remaining Technical Debt & Next Recommended Steps
 
 1. Install Node `>=24.22.3` + `pnpm` + pinned `@deepseek-ai/dsh` (`e018ed8b99`) on a test host and execute a live end-to-end smoke test of `zevrik agent run --runtime deepseek-cordis`.
-2. Persist `RuntimeSessionBridge.writeBinding()` directly via `Session.setMetadata()` during `RuntimeRegistry.execute()` for full restart persistence of DSH session links.
-3. Add an optional DAG submission/status panel to `packages/desktop/plugins/runtime-hub/`.
-4. Perform interactive Rune Desktop visual QA across all 4 custom plugins (`customization-center`, `workspace-folders`, `project-attachments`, `runtime-hub`).
-5. Complete legal review of mixed `MIT` / `LicenseRef-MITNC-1.1` boundaries before publishing a public release.
+2. Add an optional DAG submission/status panel to `packages/desktop/plugins/runtime-hub/`.
+3. Perform interactive Rune Desktop visual QA across all 4 custom plugins (`customization-center`, `workspace-folders`, `project-attachments`, `runtime-hub`).
+4. Complete legal review of mixed `MIT` / `LicenseRef-MITNC-1.1` boundaries before publishing a public release.

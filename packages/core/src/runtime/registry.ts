@@ -6,6 +6,8 @@ export * as RuntimeRegistry from "./registry.js"
 import { Context, Effect, Layer, Option } from "effect"
 import { makeGlobalNode } from "@opencode/util/effect/app-node"
 import { AgentRuntime } from "@opencode/schema/runtime"
+import { Session } from "../session.js"
+import type { SessionMetadata } from "@opencode/schema/session-metadata"
 import { SessionStore } from "../session/store.js"
 import { SessionSchema } from "../session/schema.js"
 import { DeepSeekCordisRuntime } from "./deepseek-cordis.js"
@@ -40,6 +42,7 @@ export const layer = Layer.effect(
   Effect.gen(function* () {
     const securityGate = yield* RuntimeSecurityGate.Service
     const storeOpt = yield* Effect.serviceOption(SessionStore.Service)
+    const sessionOpt = yield* Effect.serviceOption(Session.Service)
     const native = yield* ZevrikNativeRuntime.make()
     const dsh = DeepSeekCordisRuntime.make({ securityGate })
 
@@ -167,14 +170,25 @@ export const layer = Layer.effect(
           if (switchError) return yield* switchError
 
           const result = yield* adapter.execute(input)
-          state.bindings.set(input.sessionID, {
+          const nextBinding: AgentRuntime.SessionBinding = {
             runtimeID: adapter.id,
             externalSessionID: result.externalSessionID,
             pinnedCommit: adapter.pinnedCommit,
             switchedFrom:
               existingBinding && existingBinding.runtimeID !== adapter.id ? existingBinding.runtimeID : undefined,
             boundAt: Date.now(),
-          })
+          }
+          state.bindings.set(input.sessionID, nextBinding)
+          // Persist durably onto session_v2.metadata via the event-sourced Session service when the session exists.
+          if (persistedSession && Option.isSome(sessionOpt)) {
+            const nextMetadata = RuntimeSessionBridge.writeBinding(
+              persistedSession.metadata,
+              nextBinding,
+            ) as SessionMetadata
+            yield* sessionOpt.value
+              .setMetadata({ sessionID: persistedSession.id, metadata: nextMetadata })
+              .pipe(Effect.ignore)
+          }
           return result
         }),
 
@@ -219,5 +233,5 @@ export const layer = Layer.effect(
 export const node = makeGlobalNode({
   service: Service,
   layer,
-  deps: [RuntimeSecurityGate.node, SessionStore.node],
+  deps: [RuntimeSecurityGate.node, SessionStore.node, Session.node],
 })

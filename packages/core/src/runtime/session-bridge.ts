@@ -22,15 +22,23 @@ export function readBinding(metadata: Record<string, unknown> | undefined): Agen
 }
 
 /**
- * Returns a new metadata object with the runtime binding recorded.
+ * Returns a new JSON-safe metadata object with the runtime binding recorded,
+ * omitting unset optional keys so `Session.Metadata` (`Schema.Json`) stays clean.
  */
 export function writeBinding(
   metadata: Record<string, unknown> | undefined,
   binding: AgentRuntime.SessionBinding,
 ): Record<string, unknown> {
+  const cleanBinding: Record<string, string | number> = {
+    runtimeID: binding.runtimeID,
+    boundAt: binding.boundAt,
+  }
+  if (binding.externalSessionID !== undefined) cleanBinding.externalSessionID = binding.externalSessionID
+  if (binding.pinnedCommit !== undefined) cleanBinding.pinnedCommit = binding.pinnedCommit
+  if (binding.switchedFrom !== undefined) cleanBinding.switchedFrom = binding.switchedFrom
   return {
     ...(metadata ?? {}),
-    [RUNTIME_METADATA_KEY]: binding,
+    [RUNTIME_METADATA_KEY]: cleanBinding,
   }
 }
 

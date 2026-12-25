@@ -141,10 +141,13 @@ describe("RuntimeSessionBridge & ModelRouter", () => {
   test("prevents silent session corruption when switching runtimes with existing history", () => {
     const binding = {
       runtimeID: AgentRuntime.ID.make("zevrik-native"),
+      externalSessionID: undefined,
+      switchedFrom: undefined,
       boundAt: Date.now(),
     }
     const meta = RuntimeSessionBridge.writeBinding({ title: "x" }, binding)
     expect(RuntimeSessionBridge.readBinding(meta)?.runtimeID).toBe("zevrik-native")
+    expect(Object.keys(meta.runtime as Record<string, unknown>).sort()).toEqual(["boundAt", "runtimeID"])
 
     const blocked = RuntimeSessionBridge.assertSwitchSafe({
       sessionID: "s1",

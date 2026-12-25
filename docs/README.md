@@ -26,8 +26,23 @@ Welcome to the **Zevrik** documentation index.
 - **Desktop Rune Conventions**: [`../packages/desktop/AGENTS.md`](../packages/desktop/AGENTS.md)
 - **Repository Style Guide**: [`../AGENTS.md`](../AGENTS.md)
 
+## Multi-Runtime & Orchestration Architecture
+
+- **Runtime Architecture**: [`architecture/runtime-architecture.md`](./architecture/runtime-architecture.md)
+- **Agent Orchestration (DAG)**: [`architecture/agent-orchestration.md`](./architecture/agent-orchestration.md)
+- **Unified Plugin Architecture (CIR v2)**: [`architecture/plugin-architecture.md`](./architecture/plugin-architecture.md)
+- **Session & Event Envelope**: [`architecture/session-and-event-system.md`](./architecture/session-and-event-system.md)
+- **Unified Security Model**: [`architecture/security-model.md`](./architecture/security-model.md)
+- **Runtime Integration Guide**: [`development/runtime-integration.md`](./development/runtime-integration.md)
+- **Runtime Management Guide**: [`user-guide/runtime-management.md`](./user-guide/runtime-management.md)
+- **Agent Orchestration Guide**: [`user-guide/agent-orchestration.md`](./user-guide/agent-orchestration.md)
+
 ## Active Engineering Reports (`docs/engineering/`)
 
+- [`DEEPSEEK_HARNESS_ARCHITECTURE_AUDIT.md`](./engineering/DEEPSEEK_HARNESS_ARCHITECTURE_AUDIT.md) — Phase I source audit of DeepSeek Harness (`e018ed8b99`)
+- [`ZEVRIK_RUNTIME_ARCHITECTURE_AUDIT.md`](./engineering/ZEVRIK_RUNTIME_ARCHITECTURE_AUDIT.md) — Phase II source audit of Zevrik runtimes and custom features
+- [`ZEVRIK_DEEPSEEK_INTEGRATION_DESIGN.md`](./engineering/ZEVRIK_DEEPSEEK_INTEGRATION_DESIGN.md) — Phase III architecture design (Hybrid Option A + Selective C)
+- [`DEEPSEEK_HARNESS_INTEGRATION_REPORT.md`](./engineering/DEEPSEEK_HARNESS_INTEGRATION_REPORT.md) — Delivery status, benchmarks, verification, and honest limits
 - [`REPOSITORY_HEALTH_AUDIT.md`](./engineering/REPOSITORY_HEALTH_AUDIT.md) — Baseline health findings and priorities
 - [`DEAD_CODE_AND_REDUNDANCY_REPORT.md`](./engineering/DEAD_CODE_AND_REDUNDANCY_REPORT.md) — Eliminated duplication, dead params, and retained dynamic code
 - [`DOCUMENTATION_CLEANUP_REPORT.md`](./engineering/DOCUMENTATION_CLEANUP_REPORT.md) — Archived records, duplicate removal, and link verification
