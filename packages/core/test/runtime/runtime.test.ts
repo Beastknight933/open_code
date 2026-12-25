@@ -70,12 +70,12 @@ describe("RuntimeSecurityGate", () => {
 
   test("enforces least-privilege delegation, monotonic path/shell guards, fail-closed approvals, and audit log", async () => {
     const gate = RuntimeSecurityGate.make(
-      PermissionPolicy.fromRules(
+      PermissionPolicy.fromRules([
         { action: "read", resource: "*", effect: "allow" },
         { action: "shell", resource: "*", effect: "allow" },
         { action: "custom_ask", resource: "*", effect: "ask" },
         { action: "forbidden", resource: "*", effect: "deny" },
-      ),
+      ]),
     )
 
     // Delegated allow cannot escalate parent deny
@@ -202,10 +202,10 @@ describe("DeepSeekCordisRuntime (real stdio JSON-RPC subprocess)", () => {
 
   test("executes prompt, streams events, bridges approvals fail-closed, accounts tokens, and shuts down", async () => {
     const gate = RuntimeSecurityGate.make(
-      PermissionPolicy.fromRules(
+      PermissionPolicy.fromRules([
         { action: "read", resource: "*", effect: "allow" },
         { action: "custom_safe", resource: "*", effect: "ask" },
-      ),
+      ]),
     )
     await Effect.runPromise(gate.setApprovalHandler(() => Effect.succeed("allowed-once")))
 
@@ -344,7 +344,7 @@ describe("TaskGraphOrchestrator", () => {
 
   test("serializes overlapping writeScopes, runs disjoint tasks across runtimes, retries flaky task, and enforces approvals", async () => {
     const gate = RuntimeSecurityGate.make(
-      PermissionPolicy.fromRules({ action: "orchestrate.task", resource: "*", effect: "ask" }),
+      PermissionPolicy.fromRules([{ action: "orchestrate.task", resource: "*", effect: "ask" }]),
     )
     await Effect.runPromise(
       gate.setApprovalHandler((req) => Effect.succeed(req.taskID === "blocked-gate" ? "rejected" : "allowed-once")),

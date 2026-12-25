@@ -10,6 +10,18 @@ Zevrik incorporates inherited upstream OpenCode code alongside third-party softw
   - License: **MIT License** ([`LICENSES/MIT.txt`](./LICENSES/MIT.txt))
   - Copyright (c) 2025 opencode
 
+## 1b. DeepSeek Harness Protocol Reference & Cordis Attribution
+
+Zevrik integrates **DeepSeek Harness** as an optional out-of-process runtime over its JSON-RPC stdio SDK protocol rather than vendoring the DeepSeek Harness repository tree. Wire-protocol type definitions in [`packages/core/src/runtime/dsh-protocol.ts`](./packages/core/src/runtime/dsh-protocol.ts) retain MIT licensing and copyright notice.
+
+- **DeepSeek Harness** (`https://github.com/deepseek-ai/deepseek-harness.git`, version `0.4.0-alpha.1`, pinned commit `e018ed8b99eca2bef24dcd5299146e4e9ab002c4`)
+  - License: **MIT License**
+  - Copyright (c) 2026 DeepSeek
+- **Cordis** (`https://github.com/cordiverse/cordis`, source-vendored inside DeepSeek Harness at `4.2.2-alpha.3` family)
+  - License: **MIT License**
+  - Copyright (c) 2021-present Shigma
+- Note: When users install or execute an external DeepSeek Harness runtime separately, DeepSeek Harness's own third-party notices apply — including `@deepseek-ai/node-addon-system` (**BSD-3-Clause**), `@deepseek-ai/libreoffice-kit` (**MPL-2.0**), and optional `@anthropic-ai/claude-agent-sdk` platform payloads (proprietary terms). Zevrik does **not** vendor or redistribute those packages.
+
 ## 2. License Text Included Verbatim
 
 - **MIT + No Capture License (`MITNC-1.1`)** (`https://github.com/the-shop/mitnc`, tag `v1.1`)

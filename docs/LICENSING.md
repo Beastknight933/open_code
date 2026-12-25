@@ -9,6 +9,7 @@ Zevrik is a **mixed-license repository**. Do **not** describe or redistribute th
 | Material | License | SPDX Identifier | Copyright Notice | Full Text |
 | :--- | :--- | :--- | :--- | :--- |
 | Inherited upstream OpenCode code (`v2.6.7`, base `956e41fd17`) | MIT License | `MIT` | `Copyright (c) 2025 opencode` | [`LICENSES/MIT.txt`](../LICENSES/MIT.txt) |
+| DeepSeek Harness wire-protocol types (`e018ed8b99`, `packages/core/src/runtime/dsh-protocol.ts`) | MIT License (MITNC-1.1 NOT applied) | `MIT` | `Copyright (c) 2026 DeepSeek` | [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) |
 | Independently authored Zevrik contributions | MIT + No Capture License (MITNC-1.1) | `LicenseRef-MITNC-1.1` | `Copyright (c) 2026 Zevrik Contributors / Beastknight933` | [`LICENSES/MITNC-1.1.txt`](../LICENSES/MITNC-1.1.txt) |
 | Mixed files (inherited MIT + Zevrik additions) | Dual-interest (MIT on upstream portions; MITNC-1.1 on original Zevrik additions) | See provenance matrix | Both notices retained | Both files above |
 | Third-party dependencies, fonts, vendored crates, patches | Respective original licenses | Per component | Per component | [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) |
