@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Copyright (c) 2026 Zevrik Contributors / Beastknight933
+
 import path from "path"
 import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"

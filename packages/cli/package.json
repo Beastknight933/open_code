@@ -3,8 +3,9 @@
   "name": "@opencode/cli",
   "version": "2.6.7",
   "type": "module",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "bin": {
+    "zevrik": "./bin/zevrik.cjs",
     "opencode": "./bin/opencode.cjs",
     "opencode2": "./bin/opencode2.cjs"
   },

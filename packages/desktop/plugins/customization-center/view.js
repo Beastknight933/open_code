@@ -320,7 +320,7 @@ function renderImportDialog(_view, state, editors, actions, I18n) {
                     value: state.targetScope,
                     options: [
                         { value: "project", label: "Project (.opencode)" },
-                        { value: "global", label: "Global (~/.config/opencode-enhanced)" },
+                        { value: "global", label: "Global (~/.config/zevrik)" },
                     ],
                     onChange: (ev) => {
                         if (ev && typeof ev.value === "string") {

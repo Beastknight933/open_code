@@ -1,4 +1,6 @@
-// Enhanced OpenCode — Unified Customization Center (Rune Lane A Plugin PoC)
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Copyright (c) 2026 Zevrik Contributors / Beastknight933
+// Zevrik — Unified Customization Center (Rune Lane A Plugin)
 // Replaces Solid.js `packages/app/src/settings/workspaces/project-extensions.tsx`.
 // Covers all 6 tabs: Skills, MCP Servers, Rules, Plugins, Packages, and Compatibility Adapters.
 

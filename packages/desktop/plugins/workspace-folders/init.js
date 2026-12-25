@@ -1,4 +1,6 @@
-// Enhanced OpenCode — Dynamic Multi-Folder Workspaces (Rune Lane A Plugin)
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Copyright (c) 2026 Zevrik Contributors / Beastknight933
+// Zevrik — Dynamic Multi-Folder Workspaces (Rune Lane A Plugin)
 // Replaces Solid.js `packages/app/src/settings/workspaces/project-folders.tsx`.
 // Uses real typed routes on `/api/project/:projectID/folders/*` and `/conversations/*`.
 

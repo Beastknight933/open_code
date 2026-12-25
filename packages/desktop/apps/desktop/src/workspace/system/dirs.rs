@@ -30,8 +30,8 @@ use rune::dirs::AppDirs;
 
 use crate::App;
 
-const APP_ID: &str = "rune-opencode-enhanced";
-const DEBUG_APP_ID: &str = "rune-opencode-enhanced.debug";
+const APP_ID: &str = "rune-zevrik";
+const DEBUG_APP_ID: &str = "rune-zevrik.debug";
 
 /// The app's folders, for code that removes them (`install`).
 pub(crate) fn app() -> Option<&'static AppDirs> {

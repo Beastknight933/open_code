@@ -492,11 +492,13 @@ pub fn scan_roots() -> Vec<(Tier, PathBuf)> {
         if let Some(data) = (env.data_dir)() {
             push(Tier::User, data.join("plugins"));
             if let Some(parent) = data.parent() {
+                push(Tier::User, parent.join("rune-zevrik").join("plugins"));
                 push(Tier::User, parent.join("rune-opencode-enhanced").join("plugins"));
                 push(Tier::User, parent.join("rune-opencode").join("plugins"));
             }
         }
-        if let Some(cfg_dir) = std::env::var_os("OPENCODE_ENHANCED_CONFIG_DIR")
+        if let Some(cfg_dir) = std::env::var_os("ZEVRIK_CONFIG_DIR")
+            .or_else(|| std::env::var_os("OPENCODE_ENHANCED_CONFIG_DIR"))
             .or_else(|| std::env::var_os("OPENCODE_CONFIG_DIR"))
             .filter(|v| !v.is_empty())
         {
@@ -504,7 +506,8 @@ pub fn scan_roots() -> Vec<(Tier, PathBuf)> {
         } else {
             let home = (env.home_dir)();
             if !home.is_empty() {
-                push(Tier::User, PathBuf::from(home).join(".config").join("opencode-enhanced").join("plugins"));
+                push(Tier::User, PathBuf::from(&home).join(".config").join("zevrik").join("plugins"));
+                push(Tier::User, PathBuf::from(&home).join(".config").join("opencode-enhanced").join("plugins"));
             }
         }
         tiers

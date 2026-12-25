@@ -42,8 +42,9 @@ function fail(message: string) {
  */
 export function fallback() {
   return join(
-    process.env["OPENCODE_ENHANCED_STATE_DIR"] ||
-      join(process.env["XDG_STATE_HOME"] || join(homedir(), ".local", "state"), "opencode-enhanced"),
+    process.env["ZEVRIK_STATE_DIR"] ||
+      process.env["OPENCODE_ENHANCED_STATE_DIR"] ||
+      join(process.env["XDG_STATE_HOME"] || join(homedir(), ".local", "state"), "zevrik"),
     "service.json",
   )
 }

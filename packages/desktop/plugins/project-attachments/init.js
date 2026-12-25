@@ -1,4 +1,6 @@
-// Enhanced OpenCode — Project Attachments Engine (Rune Lane A Plugin)
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Copyright (c) 2026 Zevrik Contributors / Beastknight933
+// Zevrik — Project Attachments Engine (Rune Lane A Plugin)
 // Replaces Solid.js `packages/app/src/settings/workspaces/project-attachments.tsx`.
 // Fixes payload contract bugs (`filePath`) and wires real DELETE/GET content/search routes.
 

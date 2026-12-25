@@ -9,12 +9,16 @@ import { roots } from "#global-roots"
 import { Flock } from "./flock.js"
 import { makeGlobalNode } from "./effect/app-node.js"
 
-const app = "opencode-enhanced"
+const app = "zevrik"
 const baseRoots = roots(app)
-const data = process.env.OPENCODE_ENHANCED_DATA_DIR || baseRoots.data
-const cache = process.env.OPENCODE_ENHANCED_CACHE_DIR || baseRoots.cache
-const config = process.env.OPENCODE_ENHANCED_CONFIG_DIR || process.env.OPENCODE_CONFIG_DIR || baseRoots.config
-const state = process.env.OPENCODE_ENHANCED_STATE_DIR || baseRoots.state
+const data = process.env.ZEVRIK_DATA_DIR || process.env.OPENCODE_ENHANCED_DATA_DIR || baseRoots.data
+const cache = process.env.ZEVRIK_CACHE_DIR || process.env.OPENCODE_ENHANCED_CACHE_DIR || baseRoots.cache
+const config =
+  process.env.ZEVRIK_CONFIG_DIR ||
+  process.env.OPENCODE_ENHANCED_CONFIG_DIR ||
+  process.env.OPENCODE_CONFIG_DIR ||
+  baseRoots.config
+const state = process.env.ZEVRIK_STATE_DIR || process.env.OPENCODE_ENHANCED_STATE_DIR || baseRoots.state
 const tmp = baseRoots.tmp
 
 const paths = {
@@ -83,10 +87,14 @@ const layer = Layer.effect(
   Service,
   Effect.suspend(() =>
     acquire({
-      config: process.env.OPENCODE_ENHANCED_CONFIG_DIR || process.env.OPENCODE_CONFIG_DIR || Path.config,
-      data: process.env.OPENCODE_ENHANCED_DATA_DIR || Path.data,
-      cache: process.env.OPENCODE_ENHANCED_CACHE_DIR || Path.cache,
-      state: process.env.OPENCODE_ENHANCED_STATE_DIR || Path.state,
+      config:
+        process.env.ZEVRIK_CONFIG_DIR ||
+        process.env.OPENCODE_ENHANCED_CONFIG_DIR ||
+        process.env.OPENCODE_CONFIG_DIR ||
+        Path.config,
+      data: process.env.ZEVRIK_DATA_DIR || process.env.OPENCODE_ENHANCED_DATA_DIR || Path.data,
+      cache: process.env.ZEVRIK_CACHE_DIR || process.env.OPENCODE_ENHANCED_CACHE_DIR || Path.cache,
+      state: process.env.ZEVRIK_STATE_DIR || process.env.OPENCODE_ENHANCED_STATE_DIR || Path.state,
     }),
   ),
 )
