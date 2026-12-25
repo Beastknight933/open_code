@@ -1,123 +1,53 @@
-# Contributing to OpenCode
+# Contributing to Zevrik
 
-The changes most likely to be accepted are:
+Thank you for your interest in contributing to **Zevrik**, an independent AI development environment and Universal Agent Ecosystem originally built on the [OpenCode](https://github.com/anomalyco/opencode) codebase.
 
-- Bug fixes
-- Additional LSPs and formatters
-- LLM performance improvements
-- Environment-specific fixes
-- Missing standard behavior
-- Documentation improvements
+---
 
-UI and core product features require design review before implementation. If you are unsure whether a change fits, ask a maintainer or choose an issue labeled [`help wanted`](https://github.com/anomalyco/opencode/issues?q=is%3Aissue%20state%3Aopen%20label%3Ahelp-wanted), [`good first issue`](https://github.com/anomalyco/opencode/issues?q=is%3Aissue%20state%3Aopen%20label%3A%22good%20first%20issue%22), [`bug`](https://github.com/anomalyco/opencode/issues?q=is%3Aissue%20state%3Aopen%20label%3Abug), or [`perf`](https://github.com/anomalyco/opencode/issues?q=is%3Aopen%20is%3Aissue%20label%3A%22perf%22).
+## 1. Branch Workflow
 
-Want to take on an issue? Leave a comment and a maintainer may assign it unless it is already being worked on.
+- **`nightly`**: Active integration, development, migration, and stabilization branch. Target pull requests here.
+- **`main`**: Protected stable release branch. Do not commit directly to `main`.
 
-> [!NOTE]
-> PRs that ignore these guardrails will likely be closed.
+---
 
-## Adding Providers
+## 2. Licensing for Contributions (Mixed-License Repository)
 
-New providers should rarely require OpenCode changes. Add the provider to [models.dev](https://github.com/anomalyco/models.dev) first.
+Zevrik uses a **mixed-license structure** — see [`LICENSE`](./LICENSE), [`docs/LICENSING.md`](./docs/LICENSING.md), and [`docs/LICENSING_PROVENANCE_MATRIX.md`](./docs/LICENSING_PROVENANCE_MATRIX.md):
 
-## Development
+- **Inherited upstream OpenCode files** (Category 1) remain under the **MIT License** (`LICENSES/MIT.txt`). Contributions to those files should remain MIT-compatible.
+- **Independently authored Zevrik files** (Category 2) are offered under **MIT + No Capture License (`MITNC-1.1`)** (`LICENSES/MITNC-1.1.txt`, SPDX `LicenseRef-MITNC-1.1`), a source-available license (**not** OSI-approved open source).
+- **Mixed files** (Category 3) retain upstream `MIT` grants on inherited portions while documenting Zevrik additions separately.
 
-OpenCode requires the Bun version in the `packageManager` field of [`package.json`](./package.json) or newer. From the repository root:
+**No Contributor License Agreement (CLA)** is required or enforced. Existing third-party or contributor-owned code is never silently relicensed. When opening a PR, note if any new file introduces third-party code or a different license.
+
+---
+
+## 3. Development Setup
+
+Zevrik requires the Bun version declared in `packageManager` in [`package.json`](./package.json) and Rust `1.99.1` (for `packages/desktop`).
 
 ```bash
 bun install
-bun dev [directory]
+bun dev [directory]        # CLI / TUI
+bun run dev:desktop        # Native Rune Desktop (runs from packages/desktop)
+bun dev serve --port 4096  # HTTP backend
 ```
 
-`bun dev` runs the V2 CLI and TUI. Pass a directory to open another project, or `.` to open this repository.
-
-To test a development TUI against your installed OpenCode V2 background service and live sessions:
-
-```bash
-bun run dev:live [directory]
-```
-
-Other interfaces have root scripts (run the backend alongside the client in separate terminals when developing against a local server):
-
-```bash
-bun dev serve --port 4096
-bun run dev:desktop
-bun run dev:site
-```
-
-For **OpenCode (Rune)** in `packages/desktop`, always run Cargo and `scripts/*` commands with `packages/desktop` as the working directory — never pass `--manifest-path packages/desktop/Cargo.toml` from the monorepo root:
-
-```bash
-# Fast native desktop iteration (macOS / Linux)
-cd packages/desktop && scripts/dev-fast.sh
-# Fast native desktop iteration (Windows PowerShell)
-cd packages/desktop && pwsh scripts/dev-fast.ps1
-# WebGPU browser app (wasm32)
-cd packages/desktop && pwsh scripts/web.ps1
-```
-
-When compiling `packages/cli` (`cd packages/cli && bun run build` or `bun run build:node`), the build embeds the Rune Web bundle from `packages/desktop/target/web` (`index.html`, `boot.js`, `app.js`, `app_bg.wasm`). Build it first with `cd packages/desktop && pwsh scripts/web.ps1 -NoServe` (or point `OPENCODE_WEB_DIR` at a prebuilt bundle), or pass `--skip-web-ui` (`bun run script/build.ts --single --skip-web-ui`) for a headless CLI binary without embedded web UI assets.
-
-### Packages
-
-- `packages/schema`: shared wire and storage contracts
-- `packages/core`: domain behavior and persistence
-- `packages/protocol`: public API definitions
-- `packages/server`: HTTP server and runtime composition
-- `packages/client`: generated TypeScript clients
-- `packages/cli`: command-line entrypoint and service lifecycle
-- `packages/tui`: terminal interface
-- `packages/desktop`: OpenCode (Rune) native desktop and WebGPU browser workspace (Rust)
-- `packages/plugin`: plugin API
+For **Rune Desktop** (`packages/desktop`), always run Cargo and `scripts/*` commands with `packages/desktop` as the working directory—never pass `--manifest-path packages/desktop/Cargo.toml` from the monorepo root.
 
 ### Verification
 
-Run typechecks, and tests where defined, from the affected package rather than the repository root:
+- Root check: `bun run check`
+- Desktop guardrails: `cd packages/desktop && pwsh scripts/guardrails.ps1` (or `scripts/guardrails.sh`)
+- Package tests: run `bun test` from individual package directories (e.g., `packages/core`, `packages/client`, `packages/protocol`, `packages/util`), never from repo root.
+- After modifying Protocol or Server `HttpApi`, run `bun run generate` in `packages/protocol` and `bun run generate` in `packages/client` (never hand-edit generated files).
 
-```bash
-cd packages/core
-bun run test
-bun typecheck
-```
+---
 
-Follow package-specific instructions in nearby `AGENTS.md` files. Note that `packages/desktop` (OpenCode Rune) has no automated tests by policy; verify changes there by running the app and `cd packages/desktop && scripts/guardrails.sh` (or `pwsh scripts/guardrails.ps1` on Windows) — see [`packages/desktop/AGENTS.md`](./packages/desktop/AGENTS.md). After changing the public Protocol or Server `HttpApi`, run `bun run generate` from `packages/client`; never edit generated client files directly.
+## 4. Pull Requests
 
-Follow the repository [style guide](./AGENTS.md).
-
-## Pull Requests
-
-### Link Issues When Required
-
-Bug fixes, chores, and tests must reference an existing issue. Documentation, refactor, and feature PRs are exempt from the automated linked-issue check. When required, use `Fixes #123` or `Closes #123` in the PR description.
-
-Before implementing new functionality, open a feature request describing the problem, why it belongs in OpenCode, and your proposed approach if you have one. Wait for design approval before opening the implementation PR.
-
-Base branches on `dev` and complete the provided pull request template.
-
-### Keep It Focused
-
-- Keep PRs small and focused.
-- Explain the problem and why the change fixes it.
-- Check whether the functionality already exists.
-- For UI changes, include before-and-after screenshots or video.
-- For logic changes, explain what you tested and how a reviewer can verify it.
-
-### Keep It Brief
-
-Long, AI-generated PR descriptions and issues may be ignored. Write a short explanation in your own words. If the change cannot be explained briefly, the PR may be too large.
-
-### Use Conventional Titles
-
-Use `type(scope): summary`. Supported types are `feat`, `fix`, `docs`, `chore`, `refactor`, and `test`. The scope is optional.
-
-Examples:
-
-- `docs: update contributing guide`
-- `fix(tui): restore scroll position`
-- `feat(desktop): add workspace search`
-
-## Issues
-
-Bug reports and feature requests must use their issue templates. Blank issues are not allowed; ask support and how-to questions in the [Discord community](https://discord.gg/opencode).
-
-Automated checks flag missing templates, placeholder text, AI-generated walls of text, and missing meaningful content. You have two hours to correct a flagged issue before it closes automatically. Ask a maintainer if an issue was flagged incorrectly.
+- Keep each PR focused on one logical change.
+- Follow conventional commits: `type(scope): summary`.
+- Reference the relevant issue for `fix`, `chore`, and `test` PRs.
+- Preserve existing upstream copyright notices and Zevrik SPDX headers where applicable.
