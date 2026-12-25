@@ -1777,6 +1777,140 @@ declare module "opencode:plugin" {
     revision: SpaceRevision
   }>
 
+  export type ExtensionCIR = {
+    id: string
+    name: string
+    version: string
+    category: ExtensionCategory
+    originPlatform: ExtensionPlatform
+    source: ExtensionSource
+    scope: ExtensionScope
+    description?: string
+    author?: string
+    license?: string
+    homepage?: string
+    permissions: ExtensionPermissions
+    status: ExtensionStatus
+    enabled: boolean
+    executionMode?: ExtensionExecutionMode
+    packageId?: string
+    entrypoints?: string[]
+    dependencies?: string[]
+    requiredApis?: string[]
+    hooks?: string[]
+    supportingResources?: string[]
+    adapterVersion?: string
+    tools?: ExtensionMcpToolDescriptor[]
+    security?: ExtensionSecurityReport
+    metadata: Record<string, unknown>
+    error?: string
+  }
+
+  /** Universal extension functional category. */
+  export type ExtensionCategory = "skill" | "mcp" | "rule" | "plugin"
+
+  export type ExtensionCompatibilityProposal = {
+    extensionId: string
+    platform: ExtensionPlatform
+    category: ExtensionCategory
+    compatible: boolean
+    compatibilityScore: number
+    nativeCapabilities: string[]
+    mappableCapabilities: ExtensionMappableCapability[]
+    missingCapabilities: string[]
+    generatedAdapterCode?: string
+    generatedTests?: string
+    validationStatus: "passed" | "failed" | "untested"
+    validationErrors?: string[]
+    requiresApproval: boolean
+  }
+
+  export type ExtensionExecutionMode = "native" | "adapted" | "shim" | "sandboxed"
+
+  export type ExtensionMappableCapability = {
+    capability: string
+    targetApi: string
+    adapterStrategy: string
+  }
+
+  export type ExtensionMcpDiagnosticResult = {
+    server: string
+    transport: "stdio" | "http" | "sse"
+    success: boolean
+    latencyMs: number
+    tools: ExtensionMcpToolDescriptor[]
+    error?: string
+    details: {
+      executableFound: boolean
+      exitCode?: number
+      stderr?: string
+      authValid?: boolean
+    }
+  }
+
+  export type ExtensionMcpToolDescriptor = {
+    name: string
+    description?: string
+    parameters?: Record<string, unknown>
+  }
+
+  export type ExtensionPackageInspectionResult = {
+    source: ExtensionSource
+    primaryPlatform: ExtensionPlatform
+    manifest?: Record<string, unknown>
+    components: ExtensionCIR[]
+    security: ExtensionSecurityReport
+  }
+
+  export type ExtensionPermissions = {
+    filesystem?: string[]
+    network?: string[]
+    commands?: string[]
+    environment?: string[]
+  }
+
+  /** Originating AI agent ecosystem or extension platform. */
+  export type ExtensionPlatform = "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+
+  export type ExtensionRollbackRecord = {
+    id: string
+    extensionId: string
+    previousVersion: string
+    targetVersion: string
+    timestamp: number
+    reason: string
+  }
+
+  export type ExtensionScope = "global" | "project"
+
+  export type ExtensionSecurityFinding = {
+    severity: "info" | "warning" | "error" | "critical"
+    code: string
+    message: string
+    file?: string
+    line?: number
+  }
+
+  export type ExtensionSecurityReport = {
+    safe: boolean
+    riskLevel: "low" | "medium" | "high" | "critical"
+    findings: ExtensionSecurityFinding[]
+    scannedFiles: number
+    timestamp: number
+  }
+
+  export type ExtensionSource = {
+    type: ExtensionSourceType
+    location: string
+    subpath?: string
+    ref?: string
+    checksum?: string
+  }
+
+  export type ExtensionSourceType = "git" | "local" | "archive" | "builtin"
+
+  export type ExtensionStatus = "installed" | "enabled" | "disabled" | "failed" | "needs_auth" | "adapted" | "incompatible" | "quarantined"
+
   export type FileDiffInfo = {
     file: string
     patch: string
@@ -3042,6 +3176,58 @@ declare module "opencode:plugin" {
   }>
 
   export type ProjectVcs = string
+
+  export type ProjectWorkspaceAttachmentCategory = "source" | "document" | "data" | "image" | "archive" | "other"
+
+  export type ProjectWorkspaceFolderStatus = "active" | "missing" | "unreadable"
+
+  export type ProjectWorkspaceProjectAttachment = {
+    id: string
+    projectID: ProjectID
+    name: string
+    originalPath: string
+    storagePath: string
+    mimeType: string
+    category: ProjectWorkspaceAttachmentCategory
+    size: number
+    createdAt: number
+    updatedAt: number
+    indexed: boolean
+    extractedSummary?: string
+    metadata: Record<string, unknown>
+  }
+
+  export type ProjectWorkspaceProjectConversation = {
+    sessionID: SessionID
+    projectID: ProjectID
+    title: string
+    createdAt: number
+    updatedAt: number
+    messageCount: number
+    status: "active" | "archived"
+  }
+
+  export type ProjectWorkspaceUnifiedNodeResponse = {
+    name: string
+    path: string
+    type: "directory" | "file"
+    isRootFolder?: boolean
+    status?: ProjectWorkspaceFolderStatus
+    children?: unknown[]
+  }
+
+  export type ProjectWorkspaceWorkspaceFolder = {
+    id: string
+    projectID: ProjectID
+    path: AbsolutePath
+    name: string
+    isPrimary: boolean
+    drive?: string
+    vcs?: string
+    status: ProjectWorkspaceFolderStatus
+    settings?: Record<string, unknown>
+    addedAt: number
+  }
 
   /** An agent @-mentioned in the prompt, such as @explore, to suggest the model use it. Only the @name in text reaches the model; this records which agent it names and doesn't change the session's own agent. */
   export type PromptAgentAttachment = {
@@ -5544,6 +5730,44 @@ declare module "opencode:plugin" {
         }>
       }
     }
+    extension: {
+      inspect: (input: {
+        sourceUrlOrPath: string
+        subpath?: string | null
+        ref?: string | null
+      }) => Promise<ExtensionPackageInspectionResult>
+      install: (input: {
+        sourceUrlOrPath: string
+        subpath?: string
+        ref?: string
+        targetScope: ExtensionScope
+        expectedCategory?: ExtensionCategory
+        overrideName?: string
+        projectDirectory?: string
+        mcpConfig?: Record<string, unknown>
+      }) => Promise<ExtensionCIR>
+      list: (input?: {}) => Promise<ExtensionCIR[]>
+      mcp: {
+        test: (input: {
+          name: string
+          config: McpLocalConfigEncoded | McpRemoteConfigEncoded
+        }) => Promise<ExtensionMcpDiagnosticResult>
+      }
+      proposeAdapter: (input: {
+        cir: ExtensionCIR
+      }) => Promise<ExtensionCompatibilityProposal>
+      remove: (input: {
+        id: string
+      }) => Promise<boolean>
+      rollback: (input: {
+        id: string
+        targetVersion: string
+      }) => Promise<ExtensionRollbackRecord | null>
+      toggle: (input: {
+        id: string
+        enabled: boolean
+      }) => Promise<ExtensionCIR | null>
+    }
     file: {
       find: (input: {
         location?: { directory?: string }
@@ -5784,6 +6008,85 @@ declare module "opencode:plugin" {
       }) => Promise<void>
     }
     project: {
+      attachments: {
+        add: (input: {
+          projectID: string
+          name: string
+          filePath: string
+          mimeType?: string
+        }) => Promise<ProjectWorkspaceProjectAttachment>
+        list: (input: {
+          projectID: string
+        }) => Promise<ProjectWorkspaceProjectAttachment[]>
+        read: (input: {
+          projectID: string
+          attachmentID: string
+        }) => Promise<{
+          content?: string | null
+        }>
+        remove: (input: {
+          projectID: string
+          attachmentID: string
+        }) => Promise<boolean>
+        search: (input: {
+          projectID: string
+          q: string
+        }) => Promise<ProjectWorkspaceProjectAttachment[]>
+      }
+      conversations: {
+        archive: (input: {
+          projectID: string
+          sessionID: string
+        }) => Promise<boolean>
+        create: (input: {
+          projectID: string
+          title?: string
+        }) => Promise<ProjectWorkspaceProjectConversation>
+        list: (input: {
+          projectID: string
+        }) => Promise<ProjectWorkspaceProjectConversation[]>
+        rename: (input: {
+          projectID: string
+          sessionID: string
+          title: string
+        }) => Promise<boolean>
+      }
+      create: (input: {
+        name: string
+        directory: AbsolutePath
+        commands?: ProjectCommands
+        icon?: ProjectIcon
+      }) => Promise<Project>
+      delete: (input: {
+        projectID: string
+      }) => Promise<boolean>
+      folders: {
+        add: (input: {
+          projectID: string
+          directory: AbsolutePath
+          name?: string
+          isPrimary?: boolean
+        }) => Promise<ProjectWorkspaceWorkspaceFolder>
+        list: (input: {
+          projectID: string
+        }) => Promise<ProjectWorkspaceWorkspaceFolder[]>
+        relink: (input: {
+          projectID: string
+          oldDirectory: AbsolutePath
+          newDirectory: AbsolutePath
+        }) => Promise<ProjectWorkspaceWorkspaceFolder>
+        remove: (input: {
+          projectID: string
+          directory: AbsolutePath
+        }) => Promise<boolean>
+        setPrimary: (input: {
+          projectID: string
+          directory: AbsolutePath
+        }) => Promise<boolean>
+        tree: (input: {
+          projectID: string
+        }) => Promise<ProjectWorkspaceUnifiedNodeResponse[]>
+      }
       list: (input?: {
         archived?: boolean
       }) => Promise<Project[]>

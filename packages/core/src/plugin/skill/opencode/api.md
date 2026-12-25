@@ -86,7 +86,24 @@ Call any endpoint below from Code Mode with `fetch("opencode:///api/...")`. Each
 ## api/project.md
 
 - GET /api/project: List projects
+- POST /api/project: Create project
 - PATCH /api/project/{projectID}: Update project
+- DELETE /api/project/{projectID}: Delete project safely
+- GET /api/project/{projectID}/folders: List attached workspace folders
+- POST /api/project/{projectID}/folders: Attach folder to project
+- DELETE /api/project/{projectID}/folders: Detach folder from project
+- POST /api/project/{projectID}/folders/primary: Set primary workspace folder
+- POST /api/project/{projectID}/folders/relink: Relink moved workspace folder
+- GET /api/project/{projectID}/folders/tree: Get unified workspace tree
+- GET /api/project/{projectID}/attachments: List project attachments
+- POST /api/project/{projectID}/attachments: Add project attachment
+- GET /api/project/{projectID}/attachments/search: Search project attachments
+- GET /api/project/{projectID}/attachments/{attachmentID}/content: Read project attachment content
+- DELETE /api/project/{projectID}/attachments/{attachmentID}: Remove project attachment
+- GET /api/project/{projectID}/conversations: List project conversations
+- POST /api/project/{projectID}/conversations: Create project conversation
+- PATCH /api/project/{projectID}/conversations/{sessionID}: Rename project conversation
+- POST /api/project/{projectID}/conversations/{sessionID}/archive: Archive project conversation
 
 ## api/provider.md
 

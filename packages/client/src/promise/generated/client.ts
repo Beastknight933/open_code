@@ -201,27 +201,45 @@ import type {
   ProjectFoldersAddOutput,
   ProjectFoldersRemoveInput,
   ProjectFoldersRemoveOutput,
+  ProjectFoldersSetPrimaryInput,
+  ProjectFoldersSetPrimaryOutput,
+  ProjectFoldersRelinkInput,
+  ProjectFoldersRelinkOutput,
+  ProjectFoldersTreeInput,
+  ProjectFoldersTreeOutput,
   ProjectAttachmentsListInput,
   ProjectAttachmentsListOutput,
+  ProjectAttachmentsSearchInput,
+  ProjectAttachmentsSearchOutput,
+  ProjectAttachmentsReadInput,
+  ProjectAttachmentsReadOutput,
   ProjectAttachmentsAddInput,
   ProjectAttachmentsAddOutput,
+  ProjectAttachmentsRemoveInput,
+  ProjectAttachmentsRemoveOutput,
   ProjectConversationsListInput,
   ProjectConversationsListOutput,
-  ServerExtensionListOutput,
-  ServerExtensionInspectInput,
-  ServerExtensionInspectOutput,
-  ServerExtensionProposeAdapterInput,
-  ServerExtensionProposeAdapterOutput,
-  ServerExtensionInstallInput,
-  ServerExtensionInstallOutput,
-  ServerExtensionToggleInput,
-  ServerExtensionToggleOutput,
-  ServerExtensionRollbackInput,
-  ServerExtensionRollbackOutput,
-  ServerExtensionRemoveInput,
-  ServerExtensionRemoveOutput,
-  ServerExtensionMcpTestInput,
-  ServerExtensionMcpTestOutput,
+  ProjectConversationsCreateInput,
+  ProjectConversationsCreateOutput,
+  ProjectConversationsRenameInput,
+  ProjectConversationsRenameOutput,
+  ProjectConversationsArchiveInput,
+  ProjectConversationsArchiveOutput,
+  ExtensionListOutput,
+  ExtensionInspectInput,
+  ExtensionInspectOutput,
+  ExtensionProposeAdapterInput,
+  ExtensionProposeAdapterOutput,
+  ExtensionInstallInput,
+  ExtensionInstallOutput,
+  ExtensionToggleInput,
+  ExtensionToggleOutput,
+  ExtensionRollbackInput,
+  ExtensionRollbackOutput,
+  ExtensionRemoveInput,
+  ExtensionRemoveOutput,
+  ExtensionMcpTestInput,
+  ExtensionMcpTestOutput,
   FormListInput,
   FormListOutput,
   PermissionRequestListInput,
@@ -2850,6 +2868,41 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ),
+        setPrimary: (input: ProjectFoldersSetPrimaryInput, requestOptions?: RequestOptions) =>
+          request<ProjectFoldersSetPrimaryOutput>(
+            {
+              method: "POST",
+              path: `/api/project/${encodeURIComponent(input.projectID)}/folders/primary`,
+              body: { directory: input["directory"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        relink: (input: ProjectFoldersRelinkInput, requestOptions?: RequestOptions) =>
+          request<ProjectFoldersRelinkOutput>(
+            {
+              method: "POST",
+              path: `/api/project/${encodeURIComponent(input.projectID)}/folders/relink`,
+              body: { oldDirectory: input["oldDirectory"], newDirectory: input["newDirectory"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        tree: (input: ProjectFoldersTreeInput, requestOptions?: RequestOptions) =>
+          request<ProjectFoldersTreeOutput>(
+            {
+              method: "GET",
+              path: `/api/project/${encodeURIComponent(input.projectID)}/folders/tree`,
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
       },
       attachments: {
         list: (input: ProjectAttachmentsListInput, requestOptions?: RequestOptions) =>
@@ -2863,12 +2916,46 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ),
+        search: (input: ProjectAttachmentsSearchInput, requestOptions?: RequestOptions) =>
+          request<ProjectAttachmentsSearchOutput>(
+            {
+              method: "GET",
+              path: `/api/project/${encodeURIComponent(input.projectID)}/attachments/search`,
+              query: { q: input["q"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        read: (input: ProjectAttachmentsReadInput, requestOptions?: RequestOptions) =>
+          request<ProjectAttachmentsReadOutput>(
+            {
+              method: "GET",
+              path: `/api/project/${encodeURIComponent(input.projectID)}/attachments/${encodeURIComponent(input.attachmentID)}/content`,
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
         add: (input: ProjectAttachmentsAddInput, requestOptions?: RequestOptions) =>
           request<ProjectAttachmentsAddOutput>(
             {
               method: "POST",
               path: `/api/project/${encodeURIComponent(input.projectID)}/attachments`,
               body: { name: input["name"], filePath: input["filePath"], mimeType: input["mimeType"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        remove: (input: ProjectAttachmentsRemoveInput, requestOptions?: RequestOptions) =>
+          request<ProjectAttachmentsRemoveOutput>(
+            {
+              method: "DELETE",
+              path: `/api/project/${encodeURIComponent(input.projectID)}/attachments/${encodeURIComponent(input.attachmentID)}`,
               successStatus: 200,
               declaredStatuses: [400, 401],
               empty: false,
@@ -2888,16 +2975,51 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ),
+        create: (input: ProjectConversationsCreateInput, requestOptions?: RequestOptions) =>
+          request<ProjectConversationsCreateOutput>(
+            {
+              method: "POST",
+              path: `/api/project/${encodeURIComponent(input.projectID)}/conversations`,
+              body: { title: input["title"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        rename: (input: ProjectConversationsRenameInput, requestOptions?: RequestOptions) =>
+          request<ProjectConversationsRenameOutput>(
+            {
+              method: "PATCH",
+              path: `/api/project/${encodeURIComponent(input.projectID)}/conversations/${encodeURIComponent(input.sessionID)}`,
+              body: { title: input["title"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        archive: (input: ProjectConversationsArchiveInput, requestOptions?: RequestOptions) =>
+          request<ProjectConversationsArchiveOutput>(
+            {
+              method: "POST",
+              path: `/api/project/${encodeURIComponent(input.projectID)}/conversations/${encodeURIComponent(input.sessionID)}/archive`,
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
       },
     },
-    "server.extension": {
+    extension: {
       list: (requestOptions?: RequestOptions) =>
-        request<ServerExtensionListOutput>(
+        request<ExtensionListOutput>(
           { method: "GET", path: `/api/extension`, successStatus: 200, declaredStatuses: [400, 401], empty: false },
           requestOptions,
         ),
-      inspect: (input: ServerExtensionInspectInput, requestOptions?: RequestOptions) =>
-        request<ServerExtensionInspectOutput>(
+      inspect: (input: ExtensionInspectInput, requestOptions?: RequestOptions) =>
+        request<ExtensionInspectOutput>(
           {
             method: "POST",
             path: `/api/extension/inspect`,
@@ -2908,8 +3030,8 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
-      proposeAdapter: (input: ServerExtensionProposeAdapterInput, requestOptions?: RequestOptions) =>
-        request<ServerExtensionProposeAdapterOutput>(
+      proposeAdapter: (input: ExtensionProposeAdapterInput, requestOptions?: RequestOptions) =>
+        request<ExtensionProposeAdapterOutput>(
           {
             method: "POST",
             path: `/api/extension/adapter/propose`,
@@ -2920,8 +3042,8 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
-      install: (input: ServerExtensionInstallInput, requestOptions?: RequestOptions) =>
-        request<ServerExtensionInstallOutput>(
+      install: (input: ExtensionInstallInput, requestOptions?: RequestOptions) =>
+        request<ExtensionInstallOutput>(
           {
             method: "POST",
             path: `/api/extension/install`,
@@ -2932,6 +3054,8 @@ export function make(options: ClientOptions) {
               targetScope: input["targetScope"],
               expectedCategory: input["expectedCategory"],
               overrideName: input["overrideName"],
+              projectDirectory: input["projectDirectory"],
+              mcpConfig: input["mcpConfig"],
             },
             successStatus: 200,
             declaredStatuses: [400, 401],
@@ -2939,8 +3063,8 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
-      toggle: (input: ServerExtensionToggleInput, requestOptions?: RequestOptions) =>
-        request<ServerExtensionToggleOutput>(
+      toggle: (input: ExtensionToggleInput, requestOptions?: RequestOptions) =>
+        request<ExtensionToggleOutput>(
           {
             method: "POST",
             path: `/api/extension/${encodeURIComponent(input.id)}/toggle`,
@@ -2951,8 +3075,8 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
-      rollback: (input: ServerExtensionRollbackInput, requestOptions?: RequestOptions) =>
-        request<ServerExtensionRollbackOutput>(
+      rollback: (input: ExtensionRollbackInput, requestOptions?: RequestOptions) =>
+        request<ExtensionRollbackOutput>(
           {
             method: "POST",
             path: `/api/extension/${encodeURIComponent(input.id)}/rollback`,
@@ -2963,8 +3087,8 @@ export function make(options: ClientOptions) {
           },
           requestOptions,
         ),
-      remove: (input: ServerExtensionRemoveInput, requestOptions?: RequestOptions) =>
-        request<ServerExtensionRemoveOutput>(
+      remove: (input: ExtensionRemoveInput, requestOptions?: RequestOptions) =>
+        request<ExtensionRemoveOutput>(
           {
             method: "DELETE",
             path: `/api/extension/${encodeURIComponent(input.id)}`,
@@ -2975,8 +3099,8 @@ export function make(options: ClientOptions) {
           requestOptions,
         ),
       mcp: {
-        test: (input: ServerExtensionMcpTestInput, requestOptions?: RequestOptions) =>
-          request<ServerExtensionMcpTestOutput>(
+        test: (input: ExtensionMcpTestInput, requestOptions?: RequestOptions) =>
+          request<ExtensionMcpTestOutput>(
             {
               method: "POST",
               path: `/api/extension/mcp/test`,

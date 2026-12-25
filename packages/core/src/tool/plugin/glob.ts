@@ -54,6 +54,7 @@ export const Plugin = {
   effect: Effect.fn("GlobTool.Plugin")(function* (ctx: Context) {
     const ripgrep = yield* Ripgrep.Service
     const location = yield* Location.Service
+    const environment = yield* Environment.Service
     const access = yield* FileAccess.Service
     const permission = yield* Permission.Service
     const mfwOption = yield* Effect.serviceOption(MultiFolderWorkspace.Service)
@@ -68,10 +69,19 @@ export const Plugin = {
           output: Output,
           execute: (input, context) =>
             Effect.gen(function* () {
-              const searchPath = input.path === "undefined" || input.path === "null" ? undefined : input.path
-              const target = yield* access.resolve({ path: searchPath ?? ".", kind: "directory" })
-              yield* ToolSearch.available(target.environment)
-              yield* access.authorizeExternal([target], context)
+              const searchPath = input.path
+              const isWorkspaceRoot = searchPath === undefined || searchPath === "."
+              const preFolders =
+                isWorkspaceRoot && environment.local && Option.isSome(mfwOption)
+                  ? yield* mfwOption.value.listFolders(location.project.id).pipe(Effect.orElseSucceed(() => []))
+                  : []
+              const target =
+                isWorkspaceRoot && preFolders.length > 1
+                  ? undefined
+                  : yield* access.resolve({ path: searchPath ?? ".", kind: "directory" })
+              const searchEnv = target ? target.environment : environment
+              yield* ToolSearch.available(searchEnv)
+              if (target) yield* access.authorizeExternal([target], context)
               yield* permission.assert({
                 action: name,
                 resources: [input.pattern],
@@ -84,10 +94,7 @@ export const Plugin = {
                 },
                 ...Permission.invocation(context),
               })
-              const folders =
-                (searchPath === undefined || searchPath === ".") && target.environment.local && Option.isSome(mfwOption)
-                  ? yield* mfwOption.value.listFolders(location.project.id).pipe(Effect.orElseSucceed(() => []))
-                  : []
+              const folders = preFolders
               const limit = input.limit ?? FileSystem.DEFAULT_SEARCH_LIMIT
 
               if (folders.length > 1) {
@@ -98,7 +105,7 @@ export const Plugin = {
                   const resolved = FSUtil.resolve(folder.path)
                   if (seenPaths.has(resolved)) continue
                   seenPaths.add(resolved)
-                  const folderExists = yield* Environment.exists(target.environment.files, folder.path).pipe(
+                  const folderExists = yield* Environment.exists(searchEnv.files, folder.path).pipe(
                     Effect.orElseSucceed(() => false),
                   )
                   if (folderExists) activeFolders.push(folder)
@@ -120,7 +127,7 @@ export const Plugin = {
                   const remainingLimit = limit - collectedEntries.length
                   const result = yield* ToolSearch.bounded(remainingLimit, (boundedLimit) =>
                     ripgrep.glob({
-                      environment: target.environment,
+                      environment: searchEnv,
                       cwd: folder.path,
                       pattern: input.pattern,
                       hidden: input.hidden,
@@ -146,15 +153,16 @@ export const Plugin = {
                 }
               }
 
-              const type = yield* ToolSearch.pathType(target.environment.files, target.absolute, searchPath ?? ".")
+              const activeTarget = target!
+              const type = yield* ToolSearch.pathType(activeTarget.environment.files, activeTarget.absolute, searchPath ?? ".")
               if (type !== "directory")
                 return yield* Effect.fail(
                   new ToolFailure({ message: `Search path is not a directory: ${searchPath ?? "."}` }),
                 )
-              const root = target.absolute
+              const root = activeTarget.absolute
               const result = yield* ToolSearch.bounded(limit, (boundedLimit) =>
                 ripgrep.glob({
-                  environment: target.environment,
+                  environment: activeTarget.environment,
                   cwd: root,
                   pattern: input.pattern,
                   hidden: input.hidden,
@@ -165,8 +173,8 @@ export const Plugin = {
                 entries: result.items.map((entry) => {
                   const full = path.resolve(root, entry.path)
                   const rel =
-                    target.folder && !target.folder.isPrimary
-                      ? path.join(target.folder.name, path.relative(target.folder.path, full))
+                    activeTarget.folder && !activeTarget.folder.isPrimary
+                      ? path.join(activeTarget.folder.name, path.relative(activeTarget.folder.path, full))
                       : path.relative(location.directory, full)
                   return FileSystem.Entry.make({
                     ...entry,

@@ -2,6 +2,7 @@ export * as FileWrite from "./file-write.js"
 
 import { makeLocationNode } from "@opencode/util/effect/app-node"
 import type { FileDiff } from "@opencode/schema/file-diff"
+import { ToolFailure } from "@opencode/ai/effect"
 import { Bom } from "@opencode/util/bom"
 import { Context, Effect, Layer } from "effect"
 import { Environment } from "./environment/index.js"
@@ -27,7 +28,10 @@ export interface Interface {
   readonly target: (
     file: string,
     context: FileAccess.Invocation,
-  ) => Effect.Effect<FileAccess.Target, Environment.Failed | Permission.Error | SessionErrors.NotFoundError>
+  ) => Effect.Effect<
+    FileAccess.Target,
+    Environment.Failed | ToolFailure | Permission.Error | SessionErrors.NotFoundError
+  >
   /** Request edit approval for a resolved target, showing the change when it is known. */
   readonly authorize: (
     target: FileAccess.Target,
@@ -45,7 +49,12 @@ export interface Interface {
     context: FileAccess.Invocation,
   ) => Effect.Effect<
     Written,
-    Environment.NotFound | Environment.WrongKind | Environment.Failed | Permission.Error | SessionErrors.NotFoundError
+    | Environment.NotFound
+    | Environment.WrongKind
+    | Environment.Failed
+    | ToolFailure
+    | Permission.Error
+    | SessionErrors.NotFoundError
   >
 }
 

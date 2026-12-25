@@ -167,7 +167,6 @@ export const Plugin = {
                   isDirectory: result.content.type === "directory",
                   names: InstructionDiscovery.filenames(discovery),
                 })
-                })
                 .pipe(
                   Effect.catch(() => Effect.void),
                   Effect.catchDefect(() => Effect.void),

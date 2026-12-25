@@ -1,0 +1,11 @@
+{
+  "title": "Workspace Folders",
+  "description": "Manage projects, attached multi-folder workspace roots, unified explorer tree, and project conversations.",
+  "command.open": "Open Workspace Folders",
+  "tab.roots": "Roots",
+  "tab.explorer": "Unified Explorer",
+  "tab.conversations": "Conversations",
+  "action.attach": "Attach Folder",
+  "action.createProject": "New Project",
+  "action.refresh": "Refresh"
+}

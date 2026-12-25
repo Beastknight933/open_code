@@ -88,6 +88,7 @@ export const Plugin = {
   effect: Effect.fn("GrepTool.Plugin")(function* (ctx: Context) {
     const ripgrep = yield* Ripgrep.Service
     const location = yield* Location.Service
+    const environment = yield* Environment.Service
     const access = yield* FileAccess.Service
     const permission = yield* Permission.Service
     const mfwOption = yield* Effect.serviceOption(MultiFolderWorkspace.Service)
@@ -104,9 +105,18 @@ export const Plugin = {
           output: Output,
           execute: (input, context) =>
             Effect.gen(function* () {
-              const target = yield* access.resolve({ path: input.path ?? "." })
-              yield* ToolSearch.available(target.environment)
-              yield* access.authorizeExternal([target], context)
+              const isWorkspaceRoot = input.path === undefined || input.path === "."
+              const preFolders =
+                isWorkspaceRoot && environment.local && Option.isSome(mfwOption)
+                  ? yield* mfwOption.value.listFolders(location.project.id).pipe(Effect.orElseSucceed(() => []))
+                  : []
+              const target =
+                isWorkspaceRoot && preFolders.length > 1
+                  ? undefined
+                  : yield* access.resolve({ path: input.path ?? "." })
+              const searchEnv = target ? target.environment : environment
+              yield* ToolSearch.available(searchEnv)
+              if (target) yield* access.authorizeExternal([target], context)
               yield* permission.assert({
                 action: name,
                 resources: [input.pattern],
@@ -121,10 +131,7 @@ export const Plugin = {
                 },
                 ...Permission.invocation(context),
               })
-              const folders =
-                (input.path === undefined || input.path === ".") && target.environment.local && Option.isSome(mfwOption)
-                  ? yield* mfwOption.value.listFolders(location.project.id).pipe(Effect.orElseSucceed(() => []))
-                  : []
+              const folders = preFolders
               const limit = input.limit ?? FileSystem.DEFAULT_SEARCH_LIMIT
               const maxBytes = Config.latest(yield* config.entries(), "tool_output")?.max_bytes
 
@@ -136,7 +143,7 @@ export const Plugin = {
                   const resolved = FSUtil.resolve(folder.path)
                   if (seenPaths.has(resolved)) continue
                   seenPaths.add(resolved)
-                  const folderExists = yield* Environment.exists(target.environment.files, folder.path).pipe(
+                  const folderExists = yield* Environment.exists(searchEnv.files, folder.path).pipe(
                     Effect.orElseSucceed(() => false),
                   )
                   if (folderExists) activeFolders.push(folder)
@@ -158,7 +165,7 @@ export const Plugin = {
                   const remainingLimit = limit - collectedMatches.length
                   const result = yield* ToolSearch.bounded(remainingLimit, (boundedLimit) =>
                     ripgrep.grep({
-                      environment: target.environment,
+                      environment: searchEnv,
                       cwd: folder.path,
                       pattern: input.pattern,
                       include: input.include,
@@ -192,12 +199,13 @@ export const Plugin = {
                 }
               }
 
-              const root = target.absolute
-              const type = yield* ToolSearch.pathType(target.environment.files, root, input.path ?? ".")
+              const activeTarget = target!
+              const root = activeTarget.absolute
+              const type = yield* ToolSearch.pathType(activeTarget.environment.files, root, input.path ?? ".")
               const cwd = type === "directory" ? root : path.dirname(root)
               const result = yield* ToolSearch.bounded(limit, (boundedLimit) =>
                 ripgrep.grep({
-                  environment: target.environment,
+                  environment: activeTarget.environment,
                   cwd,
                   pattern: input.pattern,
                   file: type === "file" ? path.basename(root) : undefined,
@@ -211,8 +219,8 @@ export const Plugin = {
                 matches: result.items.map((match) => {
                   const full = path.resolve(cwd, match.entry.path)
                   const rel =
-                    target.folder && !target.folder.isPrimary
-                      ? path.join(target.folder.name, path.relative(target.folder.path, full))
+                    activeTarget.folder && !activeTarget.folder.isPrimary
+                      ? path.join(activeTarget.folder.name, path.relative(activeTarget.folder.path, full))
                       : path.relative(location.directory, full)
                   return FileSystem.Match.make({
                     ...match,

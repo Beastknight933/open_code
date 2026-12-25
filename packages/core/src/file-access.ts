@@ -69,7 +69,6 @@ export interface Target {
   /** Location-relative for internal paths, absolute for external paths. */
   readonly resource: string
   readonly externalDirectory?: ExternalDirectoryAuthorization
-  readonly externalDirectory?: ExternalDirectoryAuthorization
   /** The workspace folder this target belongs to, if resolved within a multi-folder workspace */
   readonly folder?: ProjectWorkspace.WorkspaceFolder
   /** Where the target lives. Tools act on the target through this, not through a captured Environment. */
@@ -701,8 +700,6 @@ const layer = Layer.effect(
         }),
         environment: targetEnvironment,
         machine: targetPlace.environment.id,
-      } satisfies Target
-    })
       } satisfies Target
     })
 

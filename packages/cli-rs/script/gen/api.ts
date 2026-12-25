@@ -1,3 +1,5 @@
+import { fileURLToPath } from "url"
+import path from "path"
 // Generates Rust API types and endpoints from ClientApi.
 import { compile, type Endpoint } from "@opencode/httpapi-codegen"
 import { ClientApi, clientNamespace, groupNames, promiseOmitEndpoints } from "@opencode/protocol/client"
@@ -6,12 +8,12 @@ import { HttpApiSchema } from "effect/http-api"
 import { emitMethod, type Field, type Method } from "../rust/methods.ts"
 import { pascal, Types } from "../rust/types.ts"
 
-const root = new URL("..", import.meta.url).pathname.replace(/script\/$/, "")
-const directory = `${root}crates/api/src/generated`
-const typesFile = `${root}crates/api-types/src/types.rs`
-const clientFile = `${root}crates/api-types/src/client.rs`
-const operationsFile = `${root}crates/plugin/src/operations.json`
-const samplesFile = `${root}crates/plugin/src/client-samples.json`
+const root = fileURLToPath(new URL("../..", import.meta.url))
+const directory = path.join(root, "crates/api/src/generated")
+const typesFile = path.join(root, "crates/api-types/src/types.rs")
+const clientFile = path.join(root, "crates/api-types/src/client.rs")
+const operationsFile = path.join(root, "crates/plugin/src/operations.json")
+const samplesFile = path.join(root, "crates/plugin/src/client-samples.json")
 const resolveEncoding = SchemaAST.resolveAt<{ readonly _tag: string }>("~httpApiEncoding")
 // As `resolveHttpApiStatus` in httpapi-codegen: a no-content success (204) keeps its status on the
 // context annotations.

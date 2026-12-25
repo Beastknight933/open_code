@@ -4,6 +4,7 @@ import { Tool } from "@opencode/schema/tool"
 import type { StandardJSONSchemaV1, StandardSchemaV1 } from "@standard-schema/spec"
 import { Effect, JsonPointer, JsonSchema, Result, Schema, SchemaAST, SchemaIssue, SchemaRepresentation } from "effect"
 import { $ZodType, toJSONSchema } from "zod/v4/core"
+import { Environment } from "../environment/index.js"
 import { Permission } from "../permission.js"
 
 const formatEffectIssues = SchemaIssue.makeFormatterStandardSchemaV1()
@@ -409,6 +410,9 @@ export const effectiveName = (tool: Pick<Tool.Info, "name" | "options">) =>
 
 export const defaultCodeMode = (tool: Pick<Tool.Info, "options">) => tool.options?.codemode !== false
 
-/** For `Effect.mapError`: keep a `ToolFailure` as is, wrap anything else with `message`. */
-export const toolFailure = (message: string) => (error: unknown) =>
-  error instanceof ToolFailure ? error : new ToolFailure({ message, error })
+/** For `Effect.mapError`: keep a `ToolFailure` as is (including one wrapped by `Environment.Failed`), wrap anything else with `message`. */
+export const toolFailure = (message: string) => (error: unknown) => {
+  if (error instanceof ToolFailure) return error
+  if (error instanceof Environment.Failed && error.cause instanceof ToolFailure) return error.cause
+  return new ToolFailure({ message, error })
+}

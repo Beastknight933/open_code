@@ -139,6 +139,8 @@ export const InstallInput = Schema.Struct({
   targetScope: Scope,
   expectedCategory: optional(Category),
   overrideName: optional(Schema.String),
+  projectDirectory: optional(Schema.String),
+  mcpConfig: optional(Schema.Record(Schema.String, Schema.Unknown)),
 }).annotate({ identifier: "Extension.InstallInput" })
 export interface InstallInput extends Schema.Schema.Type<typeof InstallInput> {}
 

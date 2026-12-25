@@ -8356,6 +8356,18 @@ pub struct Project {
 /// Output of `Client::project_list`.
 pub type ProjectListOutput = Vec<Project>;
 
+/// Input of `Client::project_create`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectCreateInput {
+    pub name: String,
+    pub directory: AbsolutePath,
+    pub commands: Option<ProjectCommands>,
+    pub icon: Option<ProjectIcon>,
+}
+
+/// Output of `Client::project_create`.
+pub type ProjectCreateOutput = Project;
+
 /// Input of `Client::project_update`.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ProjectUpdateInput {
@@ -8368,6 +8380,643 @@ pub struct ProjectUpdateInput {
 
 /// Output of `Client::project_update`.
 pub type ProjectUpdateOutput = Project;
+
+/// Input of `Client::project_delete`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectDeleteInput {
+    pub project_id: ProjectID,
+}
+
+/// Output of `Client::project_delete`.
+pub type ProjectDeleteOutput = bool;
+
+/// Input of `Client::project_folders_list`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectFoldersListInput {
+    pub project_id: ProjectID,
+}
+
+literal_enum! {
+/// `ProjectWorkspace.FolderStatus`
+ProjectWorkspaceFolderStatus {
+    Active => "active",
+    Missing => "missing",
+    Unreadable => "unreadable",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProjectWorkspaceWorkspaceFolder {
+    pub id: String,
+    #[serde(rename = "projectID")]
+    pub project_id: ProjectID,
+    pub path: AbsolutePath,
+    pub name: String,
+    #[serde(rename = "isPrimary")]
+    pub is_primary: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drive: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vcs: Option<String>,
+    pub status: ProjectWorkspaceFolderStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub settings: Option<IndexMap<String, serde_json::Value>>,
+    #[serde(rename = "addedAt", serialize_with = "crate::ser::number")]
+    pub added_at: f64,
+}
+
+/// Output of `Client::project_folders_list`.
+pub type ProjectFoldersListOutput = Vec<ProjectWorkspaceWorkspaceFolder>;
+
+/// Input of `Client::project_folders_add`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectFoldersAddInput {
+    pub project_id: ProjectID,
+    pub directory: AbsolutePath,
+    pub name: Option<String>,
+    pub is_primary: Option<bool>,
+}
+
+/// Output of `Client::project_folders_add`.
+pub type ProjectFoldersAddOutput = ProjectWorkspaceWorkspaceFolder;
+
+/// Input of `Client::project_folders_remove`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectFoldersRemoveInput {
+    pub project_id: ProjectID,
+    pub directory: AbsolutePath,
+}
+
+/// Output of `Client::project_folders_remove`.
+pub type ProjectFoldersRemoveOutput = bool;
+
+/// Input of `Client::project_folders_set_primary`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectFoldersSetPrimaryInput {
+    pub project_id: ProjectID,
+    pub directory: AbsolutePath,
+}
+
+/// Output of `Client::project_folders_set_primary`.
+pub type ProjectFoldersSetPrimaryOutput = bool;
+
+/// Input of `Client::project_folders_relink`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectFoldersRelinkInput {
+    pub project_id: ProjectID,
+    pub old_directory: AbsolutePath,
+    pub new_directory: AbsolutePath,
+}
+
+/// Output of `Client::project_folders_relink`.
+pub type ProjectFoldersRelinkOutput = ProjectWorkspaceWorkspaceFolder;
+
+/// Input of `Client::project_folders_tree`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectFoldersTreeInput {
+    pub project_id: ProjectID,
+}
+
+literal_enum! {
+ProjectWorkspaceUnifiedNodeResponseType {
+    Directory => "directory",
+    File => "file",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProjectWorkspaceUnifiedNodeResponse {
+    pub name: String,
+    pub path: String,
+    pub r#type: ProjectWorkspaceUnifiedNodeResponseType,
+    #[serde(rename = "isRootFolder", default, skip_serializing_if = "Option::is_none")]
+    pub is_root_folder: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<ProjectWorkspaceFolderStatus>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub children: Option<Vec<serde_json::Value>>,
+}
+
+/// Output of `Client::project_folders_tree`.
+pub type ProjectFoldersTreeOutput = Vec<ProjectWorkspaceUnifiedNodeResponse>;
+
+/// Input of `Client::project_attachments_list`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectAttachmentsListInput {
+    pub project_id: ProjectID,
+}
+
+literal_enum! {
+/// `ProjectWorkspace.AttachmentCategory`
+ProjectWorkspaceAttachmentCategory {
+    Source => "source",
+    Document => "document",
+    Data => "data",
+    Image => "image",
+    Archive => "archive",
+    Other => "other",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProjectWorkspaceProjectAttachment {
+    pub id: String,
+    #[serde(rename = "projectID")]
+    pub project_id: ProjectID,
+    pub name: String,
+    #[serde(rename = "originalPath")]
+    pub original_path: String,
+    #[serde(rename = "storagePath")]
+    pub storage_path: String,
+    #[serde(rename = "mimeType")]
+    pub mime_type: String,
+    pub category: ProjectWorkspaceAttachmentCategory,
+    #[serde(serialize_with = "crate::ser::number")]
+    pub size: f64,
+    #[serde(rename = "createdAt", serialize_with = "crate::ser::number")]
+    pub created_at: f64,
+    #[serde(rename = "updatedAt", serialize_with = "crate::ser::number")]
+    pub updated_at: f64,
+    pub indexed: bool,
+    #[serde(rename = "extractedSummary", default, skip_serializing_if = "Option::is_none")]
+    pub extracted_summary: Option<String>,
+    pub metadata: IndexMap<String, serde_json::Value>,
+}
+
+/// Output of `Client::project_attachments_list`.
+pub type ProjectAttachmentsListOutput = Vec<ProjectWorkspaceProjectAttachment>;
+
+/// Input of `Client::project_attachments_search`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectAttachmentsSearchInput {
+    pub project_id: ProjectID,
+    pub q: String,
+}
+
+/// Output of `Client::project_attachments_search`.
+pub type ProjectAttachmentsSearchOutput = Vec<ProjectWorkspaceProjectAttachment>;
+
+/// Input of `Client::project_attachments_read`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectAttachmentsReadInput {
+    pub project_id: ProjectID,
+    pub attachment_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ProjectAttachmentsReadOutput {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content: Option<String>,
+}
+
+/// Input of `Client::project_attachments_add`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectAttachmentsAddInput {
+    pub project_id: ProjectID,
+    pub name: String,
+    pub file_path: String,
+    pub mime_type: Option<String>,
+}
+
+/// Output of `Client::project_attachments_add`.
+pub type ProjectAttachmentsAddOutput = ProjectWorkspaceProjectAttachment;
+
+/// Input of `Client::project_attachments_remove`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectAttachmentsRemoveInput {
+    pub project_id: ProjectID,
+    pub attachment_id: String,
+}
+
+/// Output of `Client::project_attachments_remove`.
+pub type ProjectAttachmentsRemoveOutput = bool;
+
+/// Input of `Client::project_conversations_list`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectConversationsListInput {
+    pub project_id: ProjectID,
+}
+
+literal_enum! {
+ProjectWorkspaceProjectConversationStatus {
+    Active => "active",
+    Archived => "archived",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ProjectWorkspaceProjectConversation {
+    #[serde(rename = "sessionID")]
+    pub session_id: SessionID,
+    #[serde(rename = "projectID")]
+    pub project_id: ProjectID,
+    pub title: String,
+    #[serde(rename = "createdAt", serialize_with = "crate::ser::number")]
+    pub created_at: f64,
+    #[serde(rename = "updatedAt", serialize_with = "crate::ser::number")]
+    pub updated_at: f64,
+    #[serde(rename = "messageCount")]
+    pub message_count: i64,
+    pub status: ProjectWorkspaceProjectConversationStatus,
+}
+
+/// Output of `Client::project_conversations_list`.
+pub type ProjectConversationsListOutput = Vec<ProjectWorkspaceProjectConversation>;
+
+/// Input of `Client::project_conversations_create`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectConversationsCreateInput {
+    pub project_id: ProjectID,
+    pub title: Option<String>,
+}
+
+/// Output of `Client::project_conversations_create`.
+pub type ProjectConversationsCreateOutput = ProjectWorkspaceProjectConversation;
+
+/// Input of `Client::project_conversations_rename`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectConversationsRenameInput {
+    pub project_id: ProjectID,
+    pub session_id: SessionID,
+    pub title: String,
+}
+
+/// Output of `Client::project_conversations_rename`.
+pub type ProjectConversationsRenameOutput = bool;
+
+/// Input of `Client::project_conversations_archive`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ProjectConversationsArchiveInput {
+    pub project_id: ProjectID,
+    pub session_id: SessionID,
+}
+
+/// Output of `Client::project_conversations_archive`.
+pub type ProjectConversationsArchiveOutput = bool;
+
+literal_enum! {
+/// `Extension.Category`
+ExtensionCategory {
+    Skill => "skill",
+    Mcp => "mcp",
+    Rule => "rule",
+    Plugin => "plugin",
+}
+}
+
+literal_enum! {
+/// `Extension.Platform`
+ExtensionPlatform {
+    Opencode => "opencode",
+    Claude => "claude",
+    Codex => "codex",
+    Antigravity => "antigravity",
+    Cursor => "cursor",
+    Custom => "custom",
+}
+}
+
+literal_enum! {
+/// `Extension.SourceType`
+ExtensionSourceType {
+    Git => "git",
+    Local => "local",
+    Archive => "archive",
+    Builtin => "builtin",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExtensionSource {
+    pub r#type: ExtensionSourceType,
+    pub location: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subpath: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#ref: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checksum: Option<String>,
+}
+
+literal_enum! {
+/// `Extension.Scope`
+ExtensionScope {
+    Global => "global",
+    Project => "project",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ExtensionPermissions {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub filesystem: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub network: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub commands: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub environment: Option<Vec<String>>,
+}
+
+literal_enum! {
+/// `Extension.Status`
+ExtensionStatus {
+    Installed => "installed",
+    Enabled => "enabled",
+    Disabled => "disabled",
+    Failed => "failed",
+    NeedsAuth => "needs_auth",
+    Adapted => "adapted",
+    Incompatible => "incompatible",
+    Quarantined => "quarantined",
+}
+}
+
+literal_enum! {
+/// `Extension.ExecutionMode`
+ExtensionExecutionMode {
+    Native => "native",
+    Adapted => "adapted",
+    Shim => "shim",
+    Sandboxed => "sandboxed",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ExtensionMcpToolDescriptor {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parameters: Option<IndexMap<String, serde_json::Value>>,
+}
+
+literal_enum! {
+ExtensionSecurityReportRiskLevel {
+    Low => "low",
+    Medium => "medium",
+    High => "high",
+    Critical => "critical",
+}
+}
+
+literal_enum! {
+ExtensionSecurityFindingSeverity {
+    Info => "info",
+    Warning => "warning",
+    Error => "error",
+    Critical => "critical",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExtensionSecurityFinding {
+    pub severity: ExtensionSecurityFindingSeverity,
+    pub code: String,
+    pub message: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExtensionSecurityReport {
+    pub safe: bool,
+    #[serde(rename = "riskLevel")]
+    pub risk_level: ExtensionSecurityReportRiskLevel,
+    pub findings: Vec<ExtensionSecurityFinding>,
+    #[serde(rename = "scannedFiles")]
+    pub scanned_files: i64,
+    #[serde(serialize_with = "crate::ser::number")]
+    pub timestamp: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExtensionCIR {
+    pub id: String,
+    pub name: String,
+    pub version: String,
+    pub category: ExtensionCategory,
+    #[serde(rename = "originPlatform")]
+    pub origin_platform: ExtensionPlatform,
+    pub source: ExtensionSource,
+    pub scope: ExtensionScope,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub license: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub homepage: Option<String>,
+    pub permissions: ExtensionPermissions,
+    pub status: ExtensionStatus,
+    pub enabled: bool,
+    #[serde(rename = "executionMode", default, skip_serializing_if = "Option::is_none")]
+    pub execution_mode: Option<ExtensionExecutionMode>,
+    #[serde(rename = "packageId", default, skip_serializing_if = "Option::is_none")]
+    pub package_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entrypoints: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dependencies: Option<Vec<String>>,
+    #[serde(rename = "requiredApis", default, skip_serializing_if = "Option::is_none")]
+    pub required_apis: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hooks: Option<Vec<String>>,
+    #[serde(rename = "supportingResources", default, skip_serializing_if = "Option::is_none")]
+    pub supporting_resources: Option<Vec<String>>,
+    #[serde(rename = "adapterVersion", default, skip_serializing_if = "Option::is_none")]
+    pub adapter_version: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tools: Option<Vec<ExtensionMcpToolDescriptor>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub security: Option<ExtensionSecurityReport>,
+    pub metadata: IndexMap<String, serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// Output of `Client::extension_list`.
+pub type ExtensionListOutput = Vec<ExtensionCIR>;
+
+/// Input of `Client::extension_inspect`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExtensionInspectInput {
+    pub source_url_or_path: String,
+    pub subpath: Option<String>,
+    pub r#ref: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExtensionPackageInspectionResult {
+    pub source: ExtensionSource,
+    #[serde(rename = "primaryPlatform")]
+    pub primary_platform: ExtensionPlatform,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub manifest: Option<IndexMap<String, serde_json::Value>>,
+    pub components: Vec<ExtensionCIR>,
+    pub security: ExtensionSecurityReport,
+}
+
+/// Output of `Client::extension_inspect`.
+pub type ExtensionInspectOutput = ExtensionPackageInspectionResult;
+
+/// Input of `Client::extension_propose_adapter`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExtensionProposeAdapterInput {
+    pub cir: ExtensionCIR,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ExtensionMappableCapability {
+    pub capability: String,
+    #[serde(rename = "targetApi")]
+    pub target_api: String,
+    #[serde(rename = "adapterStrategy")]
+    pub adapter_strategy: String,
+}
+
+literal_enum! {
+ExtensionCompatibilityProposalValidationStatus {
+    Passed => "passed",
+    Failed => "failed",
+    Untested => "untested",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExtensionCompatibilityProposal {
+    #[serde(rename = "extensionId")]
+    pub extension_id: String,
+    pub platform: ExtensionPlatform,
+    pub category: ExtensionCategory,
+    pub compatible: bool,
+    #[serde(rename = "compatibilityScore", serialize_with = "crate::ser::number")]
+    pub compatibility_score: f64,
+    #[serde(rename = "nativeCapabilities")]
+    pub native_capabilities: Vec<String>,
+    #[serde(rename = "mappableCapabilities")]
+    pub mappable_capabilities: Vec<ExtensionMappableCapability>,
+    #[serde(rename = "missingCapabilities")]
+    pub missing_capabilities: Vec<String>,
+    #[serde(rename = "generatedAdapterCode", default, skip_serializing_if = "Option::is_none")]
+    pub generated_adapter_code: Option<String>,
+    #[serde(rename = "generatedTests", default, skip_serializing_if = "Option::is_none")]
+    pub generated_tests: Option<String>,
+    #[serde(rename = "validationStatus")]
+    pub validation_status: ExtensionCompatibilityProposalValidationStatus,
+    #[serde(rename = "validationErrors", default, skip_serializing_if = "Option::is_none")]
+    pub validation_errors: Option<Vec<String>>,
+    #[serde(rename = "requiresApproval")]
+    pub requires_approval: bool,
+}
+
+/// Output of `Client::extension_propose_adapter`.
+pub type ExtensionProposeAdapterOutput = ExtensionCompatibilityProposal;
+
+/// Input of `Client::extension_install`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExtensionInstallInput {
+    pub source_url_or_path: String,
+    pub subpath: Option<String>,
+    pub r#ref: Option<String>,
+    pub target_scope: ExtensionScope,
+    pub expected_category: Option<ExtensionCategory>,
+    pub override_name: Option<String>,
+    pub project_directory: Option<String>,
+    pub mcp_config: Option<IndexMap<String, serde_json::Value>>,
+}
+
+/// Output of `Client::extension_install`.
+pub type ExtensionInstallOutput = ExtensionCIR;
+
+/// Input of `Client::extension_toggle`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExtensionToggleInput {
+    pub id: String,
+    pub enabled: bool,
+}
+
+/// Output of `Client::extension_toggle`.
+pub type ExtensionToggleOutput = Option<ExtensionCIR>;
+
+/// Input of `Client::extension_rollback`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExtensionRollbackInput {
+    pub id: String,
+    pub target_version: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ExtensionRollbackRecord {
+    pub id: String,
+    #[serde(rename = "extensionId")]
+    pub extension_id: String,
+    #[serde(rename = "previousVersion")]
+    pub previous_version: String,
+    #[serde(rename = "targetVersion")]
+    pub target_version: String,
+    #[serde(serialize_with = "crate::ser::number")]
+    pub timestamp: f64,
+    pub reason: String,
+}
+
+/// Output of `Client::extension_rollback`.
+pub type ExtensionRollbackOutput = ExtensionRollbackRecord;
+
+/// Input of `Client::extension_remove`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExtensionRemoveInput {
+    pub id: String,
+}
+
+/// Output of `Client::extension_remove`.
+pub type ExtensionRemoveOutput = bool;
+
+/// Input of `Client::extension_mcp_test`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExtensionMcpTestInput {
+    pub name: String,
+    pub config: ExperimentalMcpAddInputConfig,
+}
+
+literal_enum! {
+ExtensionMcpDiagnosticResultTransport {
+    Stdio => "stdio",
+    Http => "http",
+    Sse => "sse",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ExtensionMcpDiagnosticResultDetails {
+    #[serde(rename = "executableFound")]
+    pub executable_found: bool,
+    #[serde(rename = "exitCode", default, skip_serializing_if = "Option::is_none")]
+    pub exit_code: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stderr: Option<String>,
+    #[serde(rename = "authValid", default, skip_serializing_if = "Option::is_none")]
+    pub auth_valid: Option<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExtensionMcpDiagnosticResult {
+    pub server: String,
+    pub transport: ExtensionMcpDiagnosticResultTransport,
+    pub success: bool,
+    #[serde(rename = "latencyMs", serialize_with = "crate::ser::number")]
+    pub latency_ms: f64,
+    pub tools: Vec<ExtensionMcpToolDescriptor>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    pub details: ExtensionMcpDiagnosticResultDetails,
+}
+
+/// Output of `Client::extension_mcp_test`.
+pub type ExtensionMcpTestOutput = ExtensionMcpDiagnosticResult;
 
 /// Input of `Client::form_list`.
 #[derive(Debug, Clone, PartialEq, Default)]

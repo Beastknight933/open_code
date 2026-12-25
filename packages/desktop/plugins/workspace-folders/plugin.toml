@@ -1,0 +1,7 @@
+#:schema ../plugin.schema.json
+id = "workspace-folders"
+name = "Workspace Folders"
+version = "1.0.0"
+contract = "1.22"
+description = "Dynamic Multi-Folder Workspaces: attach/detach roots, switch primary root, relink moved folders, inspect unified tree, and manage project conversations"
+entry = "init.js"

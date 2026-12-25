@@ -9505,6 +9505,56 @@
         },
         "description": "List known projects. Archived projects are excluded unless archived=true.",
         "summary": "List projects"
+      },
+      "post": {
+        "tags": ["project"],
+        "operationId": "project.create",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Creates a new project in the workspace registry.",
+        "summary": "Create project",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectWorkspace.CreateProjectInput"
+              }
+            }
+          },
+          "required": true
+        }
       }
     },
     "/api/project/{projectID}": {
@@ -9585,6 +9635,1508 @@
                     "$ref": "#/components/schemas/Project.Commands"
                   }
                 },
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "delete": {
+        "tags": ["project"],
+        "operationId": "project.delete",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ProjectNotFoundError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectNotFoundErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Safely removes project metadata while preserving source directories on disk.",
+        "summary": "Delete project safely"
+      }
+    },
+    "/api/project/{projectID}/folders": {
+      "get": {
+        "tags": ["project"],
+        "operationId": "project.folders.list",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectWorkspace.WorkspaceFolder"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Lists all folders attached to this multi-folder workspace.",
+        "summary": "List attached workspace folders"
+      },
+      "post": {
+        "tags": ["project"],
+        "operationId": "project.folders.add",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "ProjectWorkspace.WorkspaceFolder",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectWorkspace.WorkspaceFolder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Attaches a new filesystem directory to this project workspace.",
+        "summary": "Attach folder to project",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "directory": {
+                    "$ref": "#/components/schemas/AbsolutePath"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "isPrimary": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["directory"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      },
+      "delete": {
+        "tags": ["project"],
+        "operationId": "project.folders.remove",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Detaches an attached folder without deleting its files on disk.",
+        "summary": "Detach folder from project",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "directory": {
+                    "$ref": "#/components/schemas/AbsolutePath"
+                  }
+                },
+                "required": ["directory"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/project/{projectID}/folders/primary": {
+      "post": {
+        "tags": ["project"],
+        "operationId": "project.folders.setPrimary",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Switches the primary root folder for a multi-folder project.",
+        "summary": "Set primary workspace folder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectWorkspace.SetPrimaryFolderInput"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/project/{projectID}/folders/relink": {
+      "post": {
+        "tags": ["project"],
+        "operationId": "project.folders.relink",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "ProjectWorkspace.WorkspaceFolder",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectWorkspace.WorkspaceFolder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Updates an attached workspace folder path after it moves on disk.",
+        "summary": "Relink moved workspace folder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "oldDirectory": {
+                    "$ref": "#/components/schemas/AbsolutePath"
+                  },
+                  "newDirectory": {
+                    "$ref": "#/components/schemas/AbsolutePath"
+                  }
+                },
+                "required": ["oldDirectory", "newDirectory"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/project/{projectID}/folders/tree": {
+      "get": {
+        "tags": ["project"],
+        "operationId": "project.folders.tree",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectWorkspace.UnifiedNodeResponse"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Returns a unified directory tree aggregating all attached workspace roots.",
+        "summary": "Get unified workspace tree"
+      }
+    },
+    "/api/project/{projectID}/attachments": {
+      "get": {
+        "tags": ["project"],
+        "operationId": "project.attachments.list",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectWorkspace.ProjectAttachment"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Lists all persistent files and documents attached to the project.",
+        "summary": "List project attachments"
+      },
+      "post": {
+        "tags": ["project"],
+        "operationId": "project.attachments.add",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "ProjectWorkspace.ProjectAttachment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectWorkspace.ProjectAttachment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Uploads and indexes an attachment resource for this project.",
+        "summary": "Add project attachment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "filePath": {
+                    "type": "string"
+                  },
+                  "mimeType": {
+                    "type": "string"
+                  }
+                },
+                "required": ["name", "filePath"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/project/{projectID}/attachments/search": {
+      "get": {
+        "tags": ["project"],
+        "operationId": "project.attachments.search",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectWorkspace.ProjectAttachment"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Searches persistent project attachments by filename and extracted summary.",
+        "summary": "Search project attachments"
+      }
+    },
+    "/api/project/{projectID}/attachments/{attachmentID}/content": {
+      "get": {
+        "tags": ["project"],
+        "operationId": "project.attachments.read",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          },
+          {
+            "name": "attachmentID",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "content": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Reads extracted or plain-text content for a persistent project attachment.",
+        "summary": "Read project attachment content"
+      }
+    },
+    "/api/project/{projectID}/attachments/{attachmentID}": {
+      "delete": {
+        "tags": ["project"],
+        "operationId": "project.attachments.remove",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          },
+          {
+            "name": "attachmentID",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Deletes a persistent attachment record and its stored copy.",
+        "summary": "Remove project attachment"
+      }
+    },
+    "/api/project/{projectID}/conversations": {
+      "get": {
+        "tags": ["project"],
+        "operationId": "project.conversations.list",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectWorkspace.ProjectConversation"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Lists all persistent sessions associated with this project.",
+        "summary": "List project conversations"
+      },
+      "post": {
+        "tags": ["project"],
+        "operationId": "project.conversations.create",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "ProjectWorkspace.ProjectConversation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectWorkspace.ProjectConversation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Creates a new persistent conversation linked to this project.",
+        "summary": "Create project conversation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectWorkspace.CreateConversationInput"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/project/{projectID}/conversations/{sessionID}": {
+      "patch": {
+        "tags": ["project"],
+        "operationId": "project.conversations.rename",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          },
+          {
+            "name": "sessionID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Session.ID"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Renames a persistent conversation belonging to this project.",
+        "summary": "Rename project conversation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectWorkspace.RenameConversationInput"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/project/{projectID}/conversations/{sessionID}/archive": {
+      "post": {
+        "tags": ["project"],
+        "operationId": "project.conversations.archive",
+        "parameters": [
+          {
+            "name": "projectID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Project.ID"
+            },
+            "required": true
+          },
+          {
+            "name": "sessionID",
+            "in": "path",
+            "schema": {
+              "$ref": "#/components/schemas/Session.ID"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Soft-archives a persistent conversation without deleting its history.",
+        "summary": "Archive project conversation"
+      }
+    },
+    "/api/extension": {
+      "get": {
+        "tags": ["extension"],
+        "operationId": "extension.list",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Extension.CIR"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Returns all universal extensions installed across global and project scopes.",
+        "summary": "List installed extensions"
+      }
+    },
+    "/api/extension/inspect": {
+      "post": {
+        "tags": ["extension"],
+        "operationId": "extension.inspect",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Extension.PackageInspectionResult",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Extension.PackageInspectionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Inspects a local folder, repository, or archive and decomposes it into component CIRs with security reports.",
+        "summary": "Inspect extension or package",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sourceUrlOrPath": {
+                    "type": "string"
+                  },
+                  "subpath": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "ref": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": ["sourceUrlOrPath"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/extension/adapter/propose": {
+      "post": {
+        "tags": ["extension"],
+        "operationId": "extension.proposeAdapter",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Extension.CompatibilityProposal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Extension.CompatibilityProposal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Analyzes capability gaps and generates an adapter proposal with tests and validation.",
+        "summary": "Propose compatibility adapter",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "cir": {
+                    "$ref": "#/components/schemas/Extension.CIR"
+                  }
+                },
+                "required": ["cir"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/extension/install": {
+      "post": {
+        "tags": ["extension"],
+        "operationId": "extension.install",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Extension.CIR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Extension.CIR"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Installs a skill, rule, MCP, or plugin from a Git URL, local path, or archive.",
+        "summary": "Install extension",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Extension.InstallInput"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/extension/{id}/toggle": {
+      "post": {
+        "tags": ["extension"],
+        "operationId": "extension.toggle",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Extension.CIR"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Enables or disables an extension.",
+        "summary": "Toggle extension state",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["enabled"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/extension/{id}/rollback": {
+      "post": {
+        "tags": ["extension"],
+        "operationId": "extension.rollback",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Extension.RollbackRecord"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Rolls back an installed extension to a previous version.",
+        "summary": "Rollback extension version",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "targetVersion": {
+                    "type": "string"
+                  }
+                },
+                "required": ["targetVersion"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/extension/{id}": {
+      "delete": {
+        "tags": ["extension"],
+        "operationId": "extension.remove",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Removes an extension from the system.",
+        "summary": "Uninstall extension"
+      }
+    },
+    "/api/extension/mcp/test": {
+      "post": {
+        "tags": ["extension"],
+        "operationId": "extension.mcp.test",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Extension.McpDiagnosticResult",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Extension.McpDiagnosticResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Runs deep diagnostics and tool discovery against an MCP server configuration.",
+        "summary": "Test MCP server connectivity",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "config": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Mcp.LocalConfigEncoded"
+                      },
+                      {
+                        "$ref": "#/components/schemas/Mcp.RemoteConfigEncoded"
+                      }
+                    ]
+                  }
+                },
+                "required": ["name", "config"],
                 "additionalProperties": false
               }
             }
@@ -22798,6 +24350,485 @@
         "additionalProperties": false,
         "description": "Marker emitted once when a log read reaches its captured watermark. The reader holds every event committed at or below seq."
       },
+      "Extension.CIR": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Extension.Category"
+          },
+          "originPlatform": {
+            "$ref": "#/components/schemas/Extension.Platform"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Extension.Source"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/Extension.Scope"
+          },
+          "description": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "homepage": {
+            "type": "string"
+          },
+          "permissions": {
+            "$ref": "#/components/schemas/Extension.Permissions"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Extension.Status"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "executionMode": {
+            "$ref": "#/components/schemas/Extension.ExecutionMode"
+          },
+          "packageId": {
+            "type": "string"
+          },
+          "entrypoints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requiredApis": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hooks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "supportingResources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "adapterVersion": {
+            "type": "string"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Extension.McpToolDescriptor"
+            }
+          },
+          "security": {
+            "$ref": "#/components/schemas/Extension.SecurityReport"
+          },
+          "metadata": {
+            "type": "object"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "version",
+          "category",
+          "originPlatform",
+          "source",
+          "scope",
+          "permissions",
+          "status",
+          "enabled",
+          "metadata"
+        ],
+        "additionalProperties": false
+      },
+      "Extension.Category": {
+        "type": "string",
+        "enum": ["skill", "mcp", "rule", "plugin"],
+        "description": "Universal extension functional category."
+      },
+      "Extension.CompatibilityProposal": {
+        "type": "object",
+        "properties": {
+          "extensionId": {
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/Extension.Platform"
+          },
+          "category": {
+            "$ref": "#/components/schemas/Extension.Category"
+          },
+          "compatible": {
+            "type": "boolean"
+          },
+          "compatibilityScore": {
+            "type": "number"
+          },
+          "nativeCapabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mappableCapabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Extension.MappableCapability"
+            }
+          },
+          "missingCapabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "generatedAdapterCode": {
+            "type": "string"
+          },
+          "generatedTests": {
+            "type": "string"
+          },
+          "validationStatus": {
+            "type": "string",
+            "enum": ["passed", "failed", "untested"]
+          },
+          "validationErrors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requiresApproval": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "extensionId",
+          "platform",
+          "category",
+          "compatible",
+          "compatibilityScore",
+          "nativeCapabilities",
+          "mappableCapabilities",
+          "missingCapabilities",
+          "validationStatus",
+          "requiresApproval"
+        ],
+        "additionalProperties": false
+      },
+      "Extension.ExecutionMode": {
+        "type": "string",
+        "enum": ["native", "adapted", "shim", "sandboxed"]
+      },
+      "Extension.InstallInput": {
+        "type": "object",
+        "properties": {
+          "sourceUrlOrPath": {
+            "type": "string"
+          },
+          "subpath": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "targetScope": {
+            "$ref": "#/components/schemas/Extension.Scope"
+          },
+          "expectedCategory": {
+            "$ref": "#/components/schemas/Extension.Category"
+          },
+          "overrideName": {
+            "type": "string"
+          },
+          "projectDirectory": {
+            "type": "string"
+          },
+          "mcpConfig": {
+            "type": "object"
+          }
+        },
+        "required": ["sourceUrlOrPath", "targetScope"],
+        "additionalProperties": false
+      },
+      "Extension.MappableCapability": {
+        "type": "object",
+        "properties": {
+          "capability": {
+            "type": "string"
+          },
+          "targetApi": {
+            "type": "string"
+          },
+          "adapterStrategy": {
+            "type": "string"
+          }
+        },
+        "required": ["capability", "targetApi", "adapterStrategy"],
+        "additionalProperties": false
+      },
+      "Extension.McpDiagnosticResult": {
+        "type": "object",
+        "properties": {
+          "server": {
+            "type": "string"
+          },
+          "transport": {
+            "type": "string",
+            "enum": ["stdio", "http", "sse"]
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "latencyMs": {
+            "type": "number"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Extension.McpToolDescriptor"
+            }
+          },
+          "error": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "executableFound": {
+                "type": "boolean"
+              },
+              "exitCode": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "stderr": {
+                "type": "string"
+              },
+              "authValid": {
+                "type": "boolean"
+              }
+            },
+            "required": ["executableFound"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["server", "transport", "success", "latencyMs", "tools", "details"],
+        "additionalProperties": false
+      },
+      "Extension.McpToolDescriptor": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "parameters": {
+            "type": "object"
+          }
+        },
+        "required": ["name"],
+        "additionalProperties": false
+      },
+      "Extension.PackageInspectionResult": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/Extension.Source"
+          },
+          "primaryPlatform": {
+            "$ref": "#/components/schemas/Extension.Platform"
+          },
+          "manifest": {
+            "type": "object"
+          },
+          "components": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Extension.CIR"
+            }
+          },
+          "security": {
+            "$ref": "#/components/schemas/Extension.SecurityReport"
+          }
+        },
+        "required": ["source", "primaryPlatform", "components", "security"],
+        "additionalProperties": false
+      },
+      "Extension.Permissions": {
+        "type": "object",
+        "properties": {
+          "filesystem": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "network": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "commands": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "environment": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "Extension.Platform": {
+        "type": "string",
+        "enum": ["opencode", "claude", "codex", "antigravity", "cursor", "custom"],
+        "description": "Originating AI agent ecosystem or extension platform."
+      },
+      "Extension.RollbackRecord": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "extensionId": {
+            "type": "string"
+          },
+          "previousVersion": {
+            "type": "string"
+          },
+          "targetVersion": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "extensionId", "previousVersion", "targetVersion", "timestamp", "reason"],
+        "additionalProperties": false
+      },
+      "Extension.Scope": {
+        "type": "string",
+        "enum": ["global", "project"]
+      },
+      "Extension.SecurityFinding": {
+        "type": "object",
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": ["info", "warning", "error", "critical"]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["severity", "code", "message"],
+        "additionalProperties": false
+      },
+      "Extension.SecurityReport": {
+        "type": "object",
+        "properties": {
+          "safe": {
+            "type": "boolean"
+          },
+          "riskLevel": {
+            "type": "string",
+            "enum": ["low", "medium", "high", "critical"]
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Extension.SecurityFinding"
+            }
+          },
+          "scannedFiles": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "timestamp": {
+            "type": "number"
+          }
+        },
+        "required": ["safe", "riskLevel", "findings", "scannedFiles", "timestamp"],
+        "additionalProperties": false
+      },
+      "Extension.Source": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/Extension.SourceType"
+          },
+          "location": {
+            "type": "string"
+          },
+          "subpath": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          },
+          "checksum": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "location"],
+        "additionalProperties": false
+      },
+      "Extension.SourceType": {
+        "type": "string",
+        "enum": ["git", "local", "archive", "builtin"]
+      },
+      "Extension.Status": {
+        "type": "string",
+        "enum": ["installed", "enabled", "disabled", "failed", "needs_auth", "adapted", "incompatible", "quarantined"]
+      },
       "FileDiff.Info": {
         "type": "object",
         "properties": {
@@ -27849,6 +29880,215 @@
           }
         },
         "required": ["_tag", "projectID", "message"],
+        "additionalProperties": false
+      },
+      "ProjectWorkspace.AttachmentCategory": {
+        "type": "string",
+        "enum": ["source", "document", "data", "image", "archive", "other"]
+      },
+      "ProjectWorkspace.CreateConversationInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProjectWorkspace.CreateProjectInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "directory": {
+            "$ref": "#/components/schemas/AbsolutePath"
+          },
+          "commands": {
+            "$ref": "#/components/schemas/Project.Commands"
+          },
+          "icon": {
+            "$ref": "#/components/schemas/Project.Icon"
+          }
+        },
+        "required": ["name", "directory"],
+        "additionalProperties": false
+      },
+      "ProjectWorkspace.FolderStatus": {
+        "type": "string",
+        "enum": ["active", "missing", "unreadable"]
+      },
+      "ProjectWorkspace.ProjectAttachment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectID": {
+            "$ref": "#/components/schemas/Project.ID"
+          },
+          "name": {
+            "type": "string"
+          },
+          "originalPath": {
+            "type": "string"
+          },
+          "storagePath": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/ProjectWorkspace.AttachmentCategory"
+          },
+          "size": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "number"
+          },
+          "indexed": {
+            "type": "boolean"
+          },
+          "extractedSummary": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "projectID",
+          "name",
+          "originalPath",
+          "storagePath",
+          "mimeType",
+          "category",
+          "size",
+          "createdAt",
+          "updatedAt",
+          "indexed",
+          "metadata"
+        ],
+        "additionalProperties": false
+      },
+      "ProjectWorkspace.ProjectConversation": {
+        "type": "object",
+        "properties": {
+          "sessionID": {
+            "$ref": "#/components/schemas/Session.ID"
+          },
+          "projectID": {
+            "$ref": "#/components/schemas/Project.ID"
+          },
+          "title": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "number"
+          },
+          "messageCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "archived"]
+          }
+        },
+        "required": ["sessionID", "projectID", "title", "createdAt", "updatedAt", "messageCount", "status"],
+        "additionalProperties": false
+      },
+      "ProjectWorkspace.RenameConversationInput": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": ["title"],
+        "additionalProperties": false
+      },
+      "ProjectWorkspace.SetPrimaryFolderInput": {
+        "type": "object",
+        "properties": {
+          "directory": {
+            "$ref": "#/components/schemas/AbsolutePath"
+          }
+        },
+        "required": ["directory"],
+        "additionalProperties": false
+      },
+      "ProjectWorkspace.UnifiedNodeResponse": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["directory", "file"]
+          },
+          "isRootFolder": {
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProjectWorkspace.FolderStatus"
+          },
+          "children": {
+            "type": "array"
+          }
+        },
+        "required": ["name", "path", "type"],
+        "additionalProperties": false
+      },
+      "ProjectWorkspace.WorkspaceFolder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectID": {
+            "$ref": "#/components/schemas/Project.ID"
+          },
+          "path": {
+            "$ref": "#/components/schemas/AbsolutePath"
+          },
+          "name": {
+            "type": "string"
+          },
+          "isPrimary": {
+            "type": "boolean"
+          },
+          "drive": {
+            "type": "string"
+          },
+          "vcs": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProjectWorkspace.FolderStatus"
+          },
+          "settings": {
+            "type": "object"
+          },
+          "addedAt": {
+            "type": "number"
+          }
+        },
+        "required": ["id", "projectID", "path", "name", "isPrimary", "status", "addedAt"],
         "additionalProperties": false
       },
       "Prompt.AgentAttachment": {
@@ -38169,6 +40409,10 @@
     {
       "name": "project",
       "description": "Project routes."
+    },
+    {
+      "name": "extension",
+      "description": "Universal Agent Extension routes."
     },
     {
       "name": "form",

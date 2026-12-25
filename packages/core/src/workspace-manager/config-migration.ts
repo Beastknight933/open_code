@@ -208,18 +208,23 @@ export const layer = Layer.effect(
               }
             }
 
-            // Merge MCP servers
+            // Merge MCP servers non-destructively (keep existing target entries unless overwriteExisting is set)
             if (options.importMcp !== false && (parsed.mcpServers || parsed.mcp)) {
               const servers = parsed.mcpServers || parsed.mcp || {}
-              existingTarget.mcp = { ...(existingTarget.mcp || {}), ...servers }
+              existingTarget.mcp = options.overwriteExisting
+                ? { ...(existingTarget.mcp || {}), ...servers }
+                : { ...servers, ...(existingTarget.mcp || {}) }
               importedMcpCount = Object.keys(servers).length
             }
 
-            // Merge model settings
+            // Merge model settings non-destructively unless overwriteExisting is set
             if (options.importModels !== false && (parsed.models || parsed.model || parsed.provider)) {
-              if (parsed.models) existingTarget.models = parsed.models
-              if (parsed.model) existingTarget.model = parsed.model
-              if (parsed.provider) existingTarget.provider = parsed.provider
+              if (parsed.models && (options.overwriteExisting || !existingTarget.models))
+                existingTarget.models = parsed.models
+              if (parsed.model && (options.overwriteExisting || !existingTarget.model))
+                existingTarget.model = parsed.model
+              if (parsed.provider && (options.overwriteExisting || !existingTarget.provider))
+                existingTarget.provider = parsed.provider
               importedSettings = true
             }
 
@@ -261,6 +266,21 @@ export const layer = Layer.effect(
         }
       }
 
+      // 2b. Import global rules (AGENTS.md) non-destructively if requested
+      if (options.importRules !== false) {
+        const srcRules = path.join(detection.upstreamConfigDir, "AGENTS.md")
+        const destRules = path.join(paths.config, "AGENTS.md")
+        const srcExists = yield* fs.existsSafe(srcRules)
+        const destExists = yield* fs.existsSafe(destRules)
+        if (srcExists && (!destExists || options.overwriteExisting)) {
+          const content = yield* fs.readFileStringSafe(srcRules).pipe(Effect.orElseSucceed(() => undefined))
+          if (content !== undefined) {
+            yield* fs.writeWithDirs(destRules, content)
+            importedRulesCount++
+          }
+        }
+      }
+
       // 3. Write migration audit record
       const migrationLog = path.join(paths.config, "migration-history.json")
       const historyEntry = {
@@ -289,15 +309,23 @@ export const layer = Layer.effect(
     const verifyPersistence = Effect.fn("ConfigMigration.verifyPersistence")(function* (projectID: string) {
       const paths = getEnhancedPaths()
       const isIsolated = paths.isForkIsolated
+      const configExists = yield* fs.existsSafe(paths.config)
+      const dataExists = yield* fs.existsSafe(paths.data)
+      const extensionsExists = yield* fs.existsSafe(path.join(paths.config, "extensions.json"))
+      const projectSettingsPersisted = configExists
+      const attachmentsPersisted = dataExists
+      const conversationsPersisted = dataExists
+      const extensionsPersisted = extensionsExists || configExists
+      const credentialsSecured = isIsolated
 
       return {
-        projectSettingsPersisted: true,
-        attachmentsPersisted: true,
-        conversationsPersisted: true,
-        extensionsPersisted: true,
-        credentialsSecured: true,
+        projectSettingsPersisted,
+        attachmentsPersisted,
+        conversationsPersisted,
+        extensionsPersisted,
+        credentialsSecured,
         dataDirectoriesIsolated: isIsolated,
-        summary: `Verified full persistence for project ${projectID}. Independent fork data root: ${paths.data}`,
+        summary: `Verified persistence for project ${projectID}. Independent fork data root: ${paths.data} (isolated=${isIsolated}, configExists=${configExists}, dataExists=${dataExists})`,
       }
     })
 

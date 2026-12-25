@@ -169,10 +169,10 @@ export const testServer = Effect.fn("UniversalMcpManager.testServer")(function* 
       return {
         server: serverName,
         transport: "http" as const,
-        success: response.ok || status === 405 || status === 200,
+        success: response.ok || status === 405,
         latencyMs,
         tools: [],
-        error: response.ok ? undefined : `Endpoint responded with HTTP ${status}`,
+        error: response.ok || status === 405 ? undefined : `Endpoint responded with HTTP ${status}`,
         details: {
           executableFound: true,
           authValid,

@@ -207,27 +207,45 @@ import type {
   ProjectFoldersAddOutput,
   ProjectFoldersRemoveInput,
   ProjectFoldersRemoveOutput,
+  ProjectFoldersSetPrimaryInput,
+  ProjectFoldersSetPrimaryOutput,
+  ProjectFoldersRelinkInput,
+  ProjectFoldersRelinkOutput,
+  ProjectFoldersTreeInput,
+  ProjectFoldersTreeOutput,
   ProjectAttachmentsListInput,
   ProjectAttachmentsListOutput,
+  ProjectAttachmentsSearchInput,
+  ProjectAttachmentsSearchOutput,
+  ProjectAttachmentsReadInput,
+  ProjectAttachmentsReadOutput,
   ProjectAttachmentsAddInput,
   ProjectAttachmentsAddOutput,
+  ProjectAttachmentsRemoveInput,
+  ProjectAttachmentsRemoveOutput,
   ProjectConversationsListInput,
   ProjectConversationsListOutput,
-  ServerExtensionListOutput,
-  ServerExtensionInspectInput,
-  ServerExtensionInspectOutput,
-  ServerExtensionProposeAdapterInput,
-  ServerExtensionProposeAdapterOutput,
-  ServerExtensionInstallInput,
-  ServerExtensionInstallOutput,
-  ServerExtensionToggleInput,
-  ServerExtensionToggleOutput,
-  ServerExtensionRollbackInput,
-  ServerExtensionRollbackOutput,
-  ServerExtensionRemoveInput,
-  ServerExtensionRemoveOutput,
-  ServerExtensionMcpTestInput,
-  ServerExtensionMcpTestOutput,
+  ProjectConversationsCreateInput,
+  ProjectConversationsCreateOutput,
+  ProjectConversationsRenameInput,
+  ProjectConversationsRenameOutput,
+  ProjectConversationsArchiveInput,
+  ProjectConversationsArchiveOutput,
+  ExtensionListOutput,
+  ExtensionInspectInput,
+  ExtensionInspectOutput,
+  ExtensionProposeAdapterInput,
+  ExtensionProposeAdapterOutput,
+  ExtensionInstallInput,
+  ExtensionInstallOutput,
+  ExtensionToggleInput,
+  ExtensionToggleOutput,
+  ExtensionRollbackInput,
+  ExtensionRollbackOutput,
+  ExtensionRemoveInput,
+  ExtensionRemoveOutput,
+  ExtensionMcpTestInput,
+  ExtensionMcpTestOutput,
   FormListInput,
   FormListOutput,
   PermissionRequestListInput,
@@ -1534,11 +1552,46 @@ const EndpointProjectFoldersRemove = (raw: RawClient["server.project"]) => (inpu
     }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointProjectFoldersSetPrimary = (raw: RawClient["server.project"]) => (input: ProjectFoldersSetPrimaryInput) =>
+  preserveEffect<ProjectFoldersSetPrimaryOutput>()(
+    raw["project.folders.setPrimary"]({
+      params: { projectID: input["projectID"] },
+      payload: { directory: input["directory"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointProjectFoldersRelink = (raw: RawClient["server.project"]) => (input: ProjectFoldersRelinkInput) =>
+  preserveEffect<ProjectFoldersRelinkOutput>()(
+    raw["project.folders.relink"]({
+      params: { projectID: input["projectID"] },
+      payload: { oldDirectory: input["oldDirectory"], newDirectory: input["newDirectory"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
+const EndpointProjectFoldersTree = (raw: RawClient["server.project"]) => (input: ProjectFoldersTreeInput) =>
+  preserveEffect<ProjectFoldersTreeOutput>()(
+    raw["project.folders.tree"]({ params: { projectID: input["projectID"] } }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointProjectAttachmentsList = (raw: RawClient["server.project"]) => (input: ProjectAttachmentsListInput) =>
   preserveEffect<ProjectAttachmentsListOutput>()(
     raw["project.attachments.list"]({ params: { projectID: input["projectID"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
+  )
+
+const EndpointProjectAttachmentsSearch = (raw: RawClient["server.project"]) => (input: ProjectAttachmentsSearchInput) =>
+  preserveEffect<ProjectAttachmentsSearchOutput>()(
+    raw["project.attachments.search"]({ params: { projectID: input["projectID"] }, query: { q: input["q"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
+const EndpointProjectAttachmentsRead = (raw: RawClient["server.project"]) => (input: ProjectAttachmentsReadInput) =>
+  preserveEffect<ProjectAttachmentsReadOutput>()(
+    raw["project.attachments.read"]({
+      params: { projectID: input["projectID"], attachmentID: input["attachmentID"] },
+    }).pipe(Effect.mapError(mapClientError)),
   )
 
 const EndpointProjectAttachmentsAdd = (raw: RawClient["server.project"]) => (input: ProjectAttachmentsAddInput) =>
@@ -1549,12 +1602,45 @@ const EndpointProjectAttachmentsAdd = (raw: RawClient["server.project"]) => (inp
     }).pipe(Effect.mapError(mapClientError)),
   )
 
+const EndpointProjectAttachmentsRemove = (raw: RawClient["server.project"]) => (input: ProjectAttachmentsRemoveInput) =>
+  preserveEffect<ProjectAttachmentsRemoveOutput>()(
+    raw["project.attachments.remove"]({
+      params: { projectID: input["projectID"], attachmentID: input["attachmentID"] },
+    }).pipe(Effect.mapError(mapClientError)),
+  )
+
 const EndpointProjectConversationsList = (raw: RawClient["server.project"]) => (input: ProjectConversationsListInput) =>
   preserveEffect<ProjectConversationsListOutput>()(
     raw["project.conversations.list"]({ params: { projectID: input["projectID"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
+
+const EndpointProjectConversationsCreate =
+  (raw: RawClient["server.project"]) => (input: ProjectConversationsCreateInput) =>
+    preserveEffect<ProjectConversationsCreateOutput>()(
+      raw["project.conversations.create"]({
+        params: { projectID: input["projectID"] },
+        payload: { title: input["title"] },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointProjectConversationsRename =
+  (raw: RawClient["server.project"]) => (input: ProjectConversationsRenameInput) =>
+    preserveEffect<ProjectConversationsRenameOutput>()(
+      raw["project.conversations.rename"]({
+        params: { projectID: input["projectID"], sessionID: input["sessionID"] },
+        payload: { title: input["title"] },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointProjectConversationsArchive =
+  (raw: RawClient["server.project"]) => (input: ProjectConversationsArchiveInput) =>
+    preserveEffect<ProjectConversationsArchiveOutput>()(
+      raw["project.conversations.archive"]({
+        params: { projectID: input["projectID"], sessionID: input["sessionID"] },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
 
 const adaptGroupProject = (raw: RawClient["server.project"]) => ({
   list: EndpointProjectList(raw),
@@ -1565,29 +1651,42 @@ const adaptGroupProject = (raw: RawClient["server.project"]) => ({
     list: EndpointProjectFoldersList(raw),
     add: EndpointProjectFoldersAdd(raw),
     remove: EndpointProjectFoldersRemove(raw),
+    setPrimary: EndpointProjectFoldersSetPrimary(raw),
+    relink: EndpointProjectFoldersRelink(raw),
+    tree: EndpointProjectFoldersTree(raw),
   },
-  attachments: { list: EndpointProjectAttachmentsList(raw), add: EndpointProjectAttachmentsAdd(raw) },
-  conversations: { list: EndpointProjectConversationsList(raw) },
+  attachments: {
+    list: EndpointProjectAttachmentsList(raw),
+    search: EndpointProjectAttachmentsSearch(raw),
+    read: EndpointProjectAttachmentsRead(raw),
+    add: EndpointProjectAttachmentsAdd(raw),
+    remove: EndpointProjectAttachmentsRemove(raw),
+  },
+  conversations: {
+    list: EndpointProjectConversationsList(raw),
+    create: EndpointProjectConversationsCreate(raw),
+    rename: EndpointProjectConversationsRename(raw),
+    archive: EndpointProjectConversationsArchive(raw),
+  },
 })
 
-const EndpointServerExtensionList = (raw: RawClient["server.extension"]) => () =>
-  preserveEffect<ServerExtensionListOutput>()(raw["extension.list"]({}).pipe(Effect.mapError(mapClientError)))
+const EndpointExtensionList = (raw: RawClient["server.extension"]) => () =>
+  preserveEffect<ExtensionListOutput>()(raw["extension.list"]({}).pipe(Effect.mapError(mapClientError)))
 
-const EndpointServerExtensionInspect = (raw: RawClient["server.extension"]) => (input: ServerExtensionInspectInput) =>
-  preserveEffect<ServerExtensionInspectOutput>()(
+const EndpointExtensionInspect = (raw: RawClient["server.extension"]) => (input: ExtensionInspectInput) =>
+  preserveEffect<ExtensionInspectOutput>()(
     raw["extension.inspect"]({
       payload: { sourceUrlOrPath: input["sourceUrlOrPath"], subpath: input["subpath"], ref: input["ref"] },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const EndpointServerExtensionProposeAdapter =
-  (raw: RawClient["server.extension"]) => (input: ServerExtensionProposeAdapterInput) =>
-    preserveEffect<ServerExtensionProposeAdapterOutput>()(
-      raw["extension.proposeAdapter"]({ payload: { cir: input["cir"] } }).pipe(Effect.mapError(mapClientError)),
-    )
+const EndpointExtensionProposeAdapter = (raw: RawClient["server.extension"]) => (input: ExtensionProposeAdapterInput) =>
+  preserveEffect<ExtensionProposeAdapterOutput>()(
+    raw["extension.proposeAdapter"]({ payload: { cir: input["cir"] } }).pipe(Effect.mapError(mapClientError)),
+  )
 
-const EndpointServerExtensionInstall = (raw: RawClient["server.extension"]) => (input: ServerExtensionInstallInput) =>
-  preserveEffect<ServerExtensionInstallOutput>()(
+const EndpointExtensionInstall = (raw: RawClient["server.extension"]) => (input: ExtensionInstallInput) =>
+  preserveEffect<ExtensionInstallOutput>()(
     raw["extension.install"]({
       payload: {
         sourceUrlOrPath: input["sourceUrlOrPath"],
@@ -1596,45 +1695,47 @@ const EndpointServerExtensionInstall = (raw: RawClient["server.extension"]) => (
         targetScope: input["targetScope"],
         expectedCategory: input["expectedCategory"],
         overrideName: input["overrideName"],
+        projectDirectory: input["projectDirectory"],
+        mcpConfig: input["mcpConfig"],
       },
     }).pipe(Effect.mapError(mapClientError)),
   )
 
-const EndpointServerExtensionToggle = (raw: RawClient["server.extension"]) => (input: ServerExtensionToggleInput) =>
-  preserveEffect<ServerExtensionToggleOutput>()(
+const EndpointExtensionToggle = (raw: RawClient["server.extension"]) => (input: ExtensionToggleInput) =>
+  preserveEffect<ExtensionToggleOutput>()(
     raw["extension.toggle"]({ params: { id: input["id"] }, payload: { enabled: input["enabled"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const EndpointServerExtensionRollback = (raw: RawClient["server.extension"]) => (input: ServerExtensionRollbackInput) =>
-  preserveEffect<ServerExtensionRollbackOutput>()(
+const EndpointExtensionRollback = (raw: RawClient["server.extension"]) => (input: ExtensionRollbackInput) =>
+  preserveEffect<ExtensionRollbackOutput>()(
     raw["extension.rollback"]({ params: { id: input["id"] }, payload: { targetVersion: input["targetVersion"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const EndpointServerExtensionRemove = (raw: RawClient["server.extension"]) => (input: ServerExtensionRemoveInput) =>
-  preserveEffect<ServerExtensionRemoveOutput>()(
+const EndpointExtensionRemove = (raw: RawClient["server.extension"]) => (input: ExtensionRemoveInput) =>
+  preserveEffect<ExtensionRemoveOutput>()(
     raw["extension.remove"]({ params: { id: input["id"] } }).pipe(Effect.mapError(mapClientError)),
   )
 
-const EndpointServerExtensionMcpTest = (raw: RawClient["server.extension"]) => (input: ServerExtensionMcpTestInput) =>
-  preserveEffect<ServerExtensionMcpTestOutput>()(
+const EndpointExtensionMcpTest = (raw: RawClient["server.extension"]) => (input: ExtensionMcpTestInput) =>
+  preserveEffect<ExtensionMcpTestOutput>()(
     raw["extension.mcp.test"]({ payload: { name: input["name"], config: input["config"] } }).pipe(
       Effect.mapError(mapClientError),
     ),
   )
 
-const adaptGroupServerExtension = (raw: RawClient["server.extension"]) => ({
-  list: EndpointServerExtensionList(raw),
-  inspect: EndpointServerExtensionInspect(raw),
-  proposeAdapter: EndpointServerExtensionProposeAdapter(raw),
-  install: EndpointServerExtensionInstall(raw),
-  toggle: EndpointServerExtensionToggle(raw),
-  rollback: EndpointServerExtensionRollback(raw),
-  remove: EndpointServerExtensionRemove(raw),
-  mcp: { test: EndpointServerExtensionMcpTest(raw) },
+const adaptGroupExtension = (raw: RawClient["server.extension"]) => ({
+  list: EndpointExtensionList(raw),
+  inspect: EndpointExtensionInspect(raw),
+  proposeAdapter: EndpointExtensionProposeAdapter(raw),
+  install: EndpointExtensionInstall(raw),
+  toggle: EndpointExtensionToggle(raw),
+  rollback: EndpointExtensionRollback(raw),
+  remove: EndpointExtensionRemove(raw),
+  mcp: { test: EndpointExtensionMcpTest(raw) },
 })
 
 const EndpointFormList = (raw: RawClient["server.form"]) => (input?: FormListInput) =>
@@ -2702,7 +2803,7 @@ const adaptClient = (raw: RawClient) => {
     mcp: adaptGroupMcp(raw["server.mcp"]),
     credential: adaptGroupCredential(raw["server.credential"]),
     project: adaptGroupProject(raw["server.project"]),
-    "server.extension": adaptGroupServerExtension(raw["server.extension"]),
+    extension: adaptGroupExtension(raw["server.extension"]),
     form: adaptGroupForm(raw["server.form"]),
     permission: adaptGroupPermission(raw["server.permission"]),
     file: adaptGroupFile(raw["server.fs"]),

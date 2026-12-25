@@ -2,7 +2,7 @@
 
 import { parseArgs } from "util"
 
-const repo = "anomalyco/opencode"
+const defaultRepo = process.env.GITHUB_REPOSITORY || "Beastknight933/open_code"
 const days = 60
 const eligibleLabels = new Set(["triaging", "needs info"])
 const msg = `Closing this issue because it has been waiting for more information with no activity for ${days} days. If this still happens and you can share the requested details, please open a new issue.`
@@ -89,8 +89,14 @@ async function main() {
     args: Bun.argv.slice(2),
     options: {
       "dry-run": { type: "boolean", default: false },
+      repo: { type: "string", default: defaultRepo },
     },
   })
+  const repo = values.repo?.trim()
+  if (!repo || !/^[^/\s]+\/[^/\s]+$/.test(repo)) {
+    console.error(`Invalid repo "${values.repo}"; expected owner/name`)
+    process.exit(1)
+  }
 
   const token = process.env.GITHUB_TOKEN
   if (!token) {

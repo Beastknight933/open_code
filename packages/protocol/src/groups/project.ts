@@ -1,5 +1,6 @@
 import { Project } from "@opencode/schema/project"
 import { ProjectWorkspace } from "@opencode/schema/project-workspace"
+import { Session } from "@opencode/schema/session"
 import { Schema, SchemaGetter, Struct } from "effect"
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api"
 import { ProjectNotFoundError } from "../errors.js"
@@ -108,6 +109,44 @@ export const ProjectGroup = HttpApiGroup.make("server.project")
     ),
   )
   .add(
+    HttpApiEndpoint.post("project.folders.setPrimary", `${root}/:projectID/folders/primary`, {
+      params: { projectID: Project.ID },
+      payload: ProjectWorkspace.SetPrimaryFolderInput,
+      success: Schema.Boolean,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "project.folders.setPrimary",
+        summary: "Set primary workspace folder",
+        description: "Switches the primary root folder for a multi-folder project.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.post("project.folders.relink", `${root}/:projectID/folders/relink`, {
+      params: { projectID: Project.ID },
+      payload: Schema.Struct(Struct.omit(ProjectWorkspace.RelinkFolderInput.fields, ["projectID"])),
+      success: ProjectWorkspace.WorkspaceFolder,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "project.folders.relink",
+        summary: "Relink moved workspace folder",
+        description: "Updates an attached workspace folder path after it moves on disk.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.get("project.folders.tree", `${root}/:projectID/folders/tree`, {
+      params: { projectID: Project.ID },
+      success: Schema.Array(ProjectWorkspace.UnifiedNodeResponse),
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "project.folders.tree",
+        summary: "Get unified workspace tree",
+        description: "Returns a unified directory tree aggregating all attached workspace roots.",
+      }),
+    ),
+  )
+  .add(
     HttpApiEndpoint.get("project.attachments.list", `${root}/:projectID/attachments`, {
       params: { projectID: Project.ID },
       success: Schema.Array(ProjectWorkspace.ProjectAttachment),
@@ -116,6 +155,31 @@ export const ProjectGroup = HttpApiGroup.make("server.project")
         identifier: "project.attachments.list",
         summary: "List project attachments",
         description: "Lists all persistent files and documents attached to the project.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.get("project.attachments.search", `${root}/:projectID/attachments/search`, {
+      params: { projectID: Project.ID },
+      query: Schema.Struct({ q: Schema.String }),
+      success: Schema.Array(ProjectWorkspace.ProjectAttachment),
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "project.attachments.search",
+        summary: "Search project attachments",
+        description: "Searches persistent project attachments by filename and extracted summary.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.get("project.attachments.read", `${root}/:projectID/attachments/:attachmentID/content`, {
+      params: { projectID: Project.ID, attachmentID: Schema.String },
+      success: Schema.Struct({ content: Schema.optional(Schema.String) }),
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "project.attachments.read",
+        summary: "Read project attachment content",
+        description: "Reads extracted or plain-text content for a persistent project attachment.",
       }),
     ),
   )
@@ -133,6 +197,18 @@ export const ProjectGroup = HttpApiGroup.make("server.project")
     ),
   )
   .add(
+    HttpApiEndpoint.delete("project.attachments.remove", `${root}/:projectID/attachments/:attachmentID`, {
+      params: { projectID: Project.ID, attachmentID: Schema.String },
+      success: Schema.Boolean,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "project.attachments.remove",
+        summary: "Remove project attachment",
+        description: "Deletes a persistent attachment record and its stored copy.",
+      }),
+    ),
+  )
+  .add(
     HttpApiEndpoint.get("project.conversations.list", `${root}/:projectID/conversations`, {
       params: { projectID: Project.ID },
       success: Schema.Array(ProjectWorkspace.ProjectConversation),
@@ -141,6 +217,44 @@ export const ProjectGroup = HttpApiGroup.make("server.project")
         identifier: "project.conversations.list",
         summary: "List project conversations",
         description: "Lists all persistent sessions associated with this project.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.post("project.conversations.create", `${root}/:projectID/conversations`, {
+      params: { projectID: Project.ID },
+      payload: ProjectWorkspace.CreateConversationInput,
+      success: ProjectWorkspace.ProjectConversation,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "project.conversations.create",
+        summary: "Create project conversation",
+        description: "Creates a new persistent conversation linked to this project.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.patch("project.conversations.rename", `${root}/:projectID/conversations/:sessionID`, {
+      params: { projectID: Project.ID, sessionID: Session.ID },
+      payload: ProjectWorkspace.RenameConversationInput,
+      success: Schema.Boolean,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "project.conversations.rename",
+        summary: "Rename project conversation",
+        description: "Renames a persistent conversation belonging to this project.",
+      }),
+    ),
+  )
+  .add(
+    HttpApiEndpoint.post("project.conversations.archive", `${root}/:projectID/conversations/:sessionID/archive`, {
+      params: { projectID: Project.ID, sessionID: Session.ID },
+      success: Schema.Boolean,
+    }).annotateMerge(
+      OpenApi.annotations({
+        identifier: "project.conversations.archive",
+        summary: "Archive project conversation",
+        description: "Soft-archives a persistent conversation without deleting its history.",
       }),
     ),
   )

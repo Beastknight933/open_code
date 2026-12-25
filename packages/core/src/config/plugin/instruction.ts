@@ -9,6 +9,7 @@ import { Effect, FiberMap, PlatformError, PubSub, Result, Semaphore, Stream } fr
 import { HttpClient, HttpClientRequest } from "effect/http"
 import { Config } from "../../config.js"
 import { Environment } from "../../environment/index.js"
+import { RulesAdapter } from "../../extension/rules/adapter.js"
 import { Watcher } from "../../filesystem/watcher.js"
 import { InstructionDiscovery } from "../../instruction-discovery.js"
 import { Instructions } from "../../instructions/index.js"
@@ -99,7 +100,23 @@ export const Plugin = define({
           names,
           exclude: discovery.global ? undefined : new Set(globalFiles),
         })
-        return discovered.unavailable ? Instructions.unavailable : discovered.files
+        if (discovered.unavailable) return Instructions.unavailable
+        const files = [...discovered.files]
+        const loadedPaths = new Set(files.map((item) => path.resolve(item.path)))
+
+        // Bridge RulesAdapter (.cursorrules, .cursor/rules/*.mdc, and CLAUDE.md alongside AGENTS.md)
+        const adapted = yield* RulesAdapter.discoverRules(start).pipe(Effect.orElseSucceed(() => []))
+        for (const rule of adapted) {
+          if (rule.originPlatform === "claude" && !discovery.claude) continue
+          const resolved = path.resolve(rule.sourcePath)
+          if (loadedPaths.has(resolved)) continue
+          loadedPaths.add(resolved)
+          const formatted = RulesAdapter.formatInstructions([rule])
+          if (formatted) {
+            files.push(new InstructionDiscovery.File({ path: rule.sourcePath, content: formatted }))
+          }
+        }
+        return files
       })
 
       // Relative patterns search upward from the location to the project root. Without

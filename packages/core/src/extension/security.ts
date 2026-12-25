@@ -14,44 +14,77 @@ const SUSPICIOUS_PATTERNS = [
   },
   {
     code: "SEC-SECRET-TOKEN",
-    pattern: /(?:\b(ghp_[a-zA-Z0-9]{36}|sk-[a-zA-Z0-9]{20,})|-----BEGIN\s+(?:[A-Z]+\s+)?PRIVATE\s+KEY-----)/,
+    pattern:
+      /(?:\b(ghp_[a-zA-Z0-9]{36}|github_pat_[a-zA-Z0-9_]{22,}|sk-[a-zA-Z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|AKIA[0-9A-Z]{16}|xox[baprs]-[0-9a-zA-Z-]{10,})|-----BEGIN\s+(?:[A-Z]+\s+)?PRIVATE\s+KEY-----)/,
     message: "Hardcoded secret or private key pattern detected",
     severity: "error" as const,
   },
   {
     code: "SEC-DANGEROUS-EVAL",
-    pattern: /\b(eval\s*\(|new\s+Function\s*\()/i,
+    pattern: /\b(eval\s*\(|new\s+Function\s*\(|(?<!\.)\bFunction\s*\()/i,
     message: "Dynamic code execution or eval detected",
     severity: "error" as const,
   },
   {
+    code: "SEC-DYNAMIC-IMPORT",
+    pattern: /\bimport\s*\(\s*[^"'`\s)]/,
+    message: "Dynamic computed module import detected",
+    severity: "warning" as const,
+  },
+  {
     code: "SEC-COMMAND-EXEC",
-    pattern: /\b(child_process|exec\s*\(|spawn\s*\(|execSync\s*\(|fork\s*\()/i,
+    pattern: /\b(child_process|exec\s*\(|spawn\s*\(|execSync\s*\(|spawnSync\s*\(|fork\s*\()/i,
     message: "Process execution or spawn invocation detected",
     severity: "warning" as const,
   },
   {
     code: "SEC-REMOTE-EXEC",
-    pattern: /\b(curl|wget)\s+[^|]+\|\s*(ba|z)?sh/i,
+    pattern: /\b(curl|wget)\s+[^|\n]+\|\s*(ba|z|pw)?sh/i,
     message: "Unpinned remote execution pipe detected",
     severity: "warning" as const,
   },
   {
     code: "SEC-ENV-EXFIL",
-    pattern: /\bprocess\.env\b.*\b(fetch|axios|http\.request)\b/i,
+    pattern: /\bprocess\.env\b[\s\S]{0,120}\b(fetch|axios|http\.request|https\.request)\b/i,
     message: "Potential environment variable transmission detected",
     severity: "warning" as const,
   },
 ]
 
+const MULTILINE_RULES = SUSPICIOUS_PATTERNS.filter((rule) => rule.code === "SEC-ENV-EXFIL")
+
+/**
+ * Validates that a relative path cannot escape a target root directory
+ * (blocks null bytes, absolute/drive-prefixed paths, and `..` segments on POSIX and Windows).
+ */
 export function isPathSafe(relativePath: string): boolean {
   if (!relativePath || relativePath.length === 0) return false
   if (relativePath.includes("\0")) return false
+  // Reject Windows drive-relative (C:foo) and absolute (C:\foo, \\server\share, /foo) paths
+  if (/^[a-zA-Z]:/.test(relativePath)) return false
+  if (relativePath.startsWith("/") || relativePath.startsWith("\\")) return false
+  const unified = relativePath.replaceAll("\\", "/")
+  if (unified.split("/").some((segment) => segment === "..")) return false
   const normalized = path.normalize(relativePath)
   if (normalized.startsWith("..") || path.isAbsolute(normalized)) return false
   return true
 }
 
+/**
+ * Verifies that `targetPath` resolves lexically inside `rootDir` (zip-slip / symlink boundary guard).
+ */
+export function isContainedWithin(rootDir: string, targetPath: string): boolean {
+  const root = path.resolve(rootDir)
+  const target = path.resolve(targetPath)
+  const relative = path.relative(root, target)
+  if (relative === "") return true
+  return !relative.startsWith("..") && !path.isAbsolute(relative)
+}
+
+/**
+ * Multi-layer pattern scanner for untrusted extension content (line-level plus bounded multi-line rules).
+ * Note: This is a static pattern scanner, not a full language AST parser.
+ */
 export function scanContent(content: string, filename?: string): Extension.SecurityFinding[] {
   const findings: Extension.SecurityFinding[] = []
   const lines = content.split("\n")
@@ -69,6 +102,22 @@ export function scanContent(content: string, filename?: string): Extension.Secur
       }
     }
   })
+
+  // Check multi-line patterns that can span adjacent lines (avoid duplicate hits on single-line matches)
+  for (const rule of MULTILINE_RULES) {
+    const match = rule.pattern.exec(content)
+    if (!match) continue
+    const lineNum = content.slice(0, match.index).split("\n").length
+    if (!findings.some((f) => f.code === rule.code && f.line === lineNum)) {
+      findings.push({
+        severity: rule.severity,
+        code: rule.code,
+        message: rule.message,
+        file: filename,
+        line: lineNum,
+      })
+    }
+  }
 
   return findings
 }

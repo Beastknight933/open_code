@@ -2076,6 +2076,7 @@ export type ProjectFoldersListOutput = ReadonlyArray<{
   readonly drive?: string | undefined
   readonly vcs?: string | undefined
   readonly status: "active" | "missing" | "unreadable"
+  readonly settings?: { readonly [x: string]: unknown } | undefined
   readonly addedAt: number
 }>
 export type ProjectFoldersListOperation<E = never> = (
@@ -2097,6 +2098,7 @@ export type ProjectFoldersAddOutput = {
   readonly drive?: string | undefined
   readonly vcs?: string | undefined
   readonly status: "active" | "missing" | "unreadable"
+  readonly settings?: { readonly [x: string]: unknown } | undefined
   readonly addedAt: number
 }
 export type ProjectFoldersAddOperation<E = never> = (
@@ -2108,6 +2110,46 @@ export type ProjectFoldersRemoveOutput = boolean
 export type ProjectFoldersRemoveOperation<E = never> = (
   input: ProjectFoldersRemoveInput,
 ) => Effect.Effect<ProjectFoldersRemoveOutput, E>
+
+export type ProjectFoldersSetPrimaryInput = { readonly projectID: Project.ID; readonly directory: AbsolutePath }
+export type ProjectFoldersSetPrimaryOutput = boolean
+export type ProjectFoldersSetPrimaryOperation<E = never> = (
+  input: ProjectFoldersSetPrimaryInput,
+) => Effect.Effect<ProjectFoldersSetPrimaryOutput, E>
+
+export type ProjectFoldersRelinkInput = {
+  readonly projectID: Project.ID
+  readonly oldDirectory: AbsolutePath
+  readonly newDirectory: AbsolutePath
+}
+export type ProjectFoldersRelinkOutput = {
+  readonly id: string
+  readonly projectID: Project.ID
+  readonly path: AbsolutePath
+  readonly name: string
+  readonly isPrimary: boolean
+  readonly drive?: string | undefined
+  readonly vcs?: string | undefined
+  readonly status: "active" | "missing" | "unreadable"
+  readonly settings?: { readonly [x: string]: unknown } | undefined
+  readonly addedAt: number
+}
+export type ProjectFoldersRelinkOperation<E = never> = (
+  input: ProjectFoldersRelinkInput,
+) => Effect.Effect<ProjectFoldersRelinkOutput, E>
+
+export type ProjectFoldersTreeInput = { readonly projectID: Project.ID }
+export type ProjectFoldersTreeOutput = ReadonlyArray<{
+  readonly name: string
+  readonly path: string
+  readonly type: "directory" | "file"
+  readonly isRootFolder?: boolean | undefined
+  readonly status?: ("active" | "missing" | "unreadable") | undefined
+  readonly children?: ReadonlyArray<unknown> | undefined
+}>
+export type ProjectFoldersTreeOperation<E = never> = (
+  input: ProjectFoldersTreeInput,
+) => Effect.Effect<ProjectFoldersTreeOutput, E>
 
 export type ProjectAttachmentsListInput = { readonly projectID: Project.ID }
 export type ProjectAttachmentsListOutput = ReadonlyArray<{
@@ -2128,6 +2170,32 @@ export type ProjectAttachmentsListOutput = ReadonlyArray<{
 export type ProjectAttachmentsListOperation<E = never> = (
   input: ProjectAttachmentsListInput,
 ) => Effect.Effect<ProjectAttachmentsListOutput, E>
+
+export type ProjectAttachmentsSearchInput = { readonly projectID: Project.ID; readonly q: string }
+export type ProjectAttachmentsSearchOutput = ReadonlyArray<{
+  readonly id: string
+  readonly projectID: Project.ID
+  readonly name: string
+  readonly originalPath: string
+  readonly storagePath: string
+  readonly mimeType: string
+  readonly category: "source" | "document" | "data" | "image" | "archive" | "other"
+  readonly size: number
+  readonly createdAt: number
+  readonly updatedAt: number
+  readonly indexed: boolean
+  readonly extractedSummary?: string | undefined
+  readonly metadata: { readonly [x: string]: unknown }
+}>
+export type ProjectAttachmentsSearchOperation<E = never> = (
+  input: ProjectAttachmentsSearchInput,
+) => Effect.Effect<ProjectAttachmentsSearchOutput, E>
+
+export type ProjectAttachmentsReadInput = { readonly projectID: Project.ID; readonly attachmentID: string }
+export type ProjectAttachmentsReadOutput = { readonly content?: string | undefined }
+export type ProjectAttachmentsReadOperation<E = never> = (
+  input: ProjectAttachmentsReadInput,
+) => Effect.Effect<ProjectAttachmentsReadOutput, E>
 
 export type ProjectAttachmentsAddInput = {
   readonly projectID: Project.ID
@@ -2154,6 +2222,12 @@ export type ProjectAttachmentsAddOperation<E = never> = (
   input: ProjectAttachmentsAddInput,
 ) => Effect.Effect<ProjectAttachmentsAddOutput, E>
 
+export type ProjectAttachmentsRemoveInput = { readonly projectID: Project.ID; readonly attachmentID: string }
+export type ProjectAttachmentsRemoveOutput = boolean
+export type ProjectAttachmentsRemoveOperation<E = never> = (
+  input: ProjectAttachmentsRemoveInput,
+) => Effect.Effect<ProjectAttachmentsRemoveOutput, E>
+
 export type ProjectConversationsListInput = { readonly projectID: Project.ID }
 export type ProjectConversationsListOutput = ReadonlyArray<{
   readonly sessionID: Session.ID
@@ -2168,6 +2242,36 @@ export type ProjectConversationsListOperation<E = never> = (
   input: ProjectConversationsListInput,
 ) => Effect.Effect<ProjectConversationsListOutput, E>
 
+export type ProjectConversationsCreateInput = { readonly projectID: Project.ID; readonly title?: string | undefined }
+export type ProjectConversationsCreateOutput = {
+  readonly sessionID: Session.ID
+  readonly projectID: Project.ID
+  readonly title: string
+  readonly createdAt: number
+  readonly updatedAt: number
+  readonly messageCount: number
+  readonly status: "active" | "archived"
+}
+export type ProjectConversationsCreateOperation<E = never> = (
+  input: ProjectConversationsCreateInput,
+) => Effect.Effect<ProjectConversationsCreateOutput, E>
+
+export type ProjectConversationsRenameInput = {
+  readonly projectID: Project.ID
+  readonly sessionID: Session.ID
+  readonly title: string
+}
+export type ProjectConversationsRenameOutput = boolean
+export type ProjectConversationsRenameOperation<E = never> = (
+  input: ProjectConversationsRenameInput,
+) => Effect.Effect<ProjectConversationsRenameOutput, E>
+
+export type ProjectConversationsArchiveInput = { readonly projectID: Project.ID; readonly sessionID: Session.ID }
+export type ProjectConversationsArchiveOutput = boolean
+export type ProjectConversationsArchiveOperation<E = never> = (
+  input: ProjectConversationsArchiveInput,
+) => Effect.Effect<ProjectConversationsArchiveOutput, E>
+
 export interface ProjectApi<E = never> {
   readonly list: ProjectListOperation<E>
   readonly create: ProjectCreateOperation<E>
@@ -2177,15 +2281,26 @@ export interface ProjectApi<E = never> {
     readonly list: ProjectFoldersListOperation<E>
     readonly add: ProjectFoldersAddOperation<E>
     readonly remove: ProjectFoldersRemoveOperation<E>
+    readonly setPrimary: ProjectFoldersSetPrimaryOperation<E>
+    readonly relink: ProjectFoldersRelinkOperation<E>
+    readonly tree: ProjectFoldersTreeOperation<E>
   }
   readonly attachments: {
     readonly list: ProjectAttachmentsListOperation<E>
+    readonly search: ProjectAttachmentsSearchOperation<E>
+    readonly read: ProjectAttachmentsReadOperation<E>
     readonly add: ProjectAttachmentsAddOperation<E>
+    readonly remove: ProjectAttachmentsRemoveOperation<E>
   }
-  readonly conversations: { readonly list: ProjectConversationsListOperation<E> }
+  readonly conversations: {
+    readonly list: ProjectConversationsListOperation<E>
+    readonly create: ProjectConversationsCreateOperation<E>
+    readonly rename: ProjectConversationsRenameOperation<E>
+    readonly archive: ProjectConversationsArchiveOperation<E>
+  }
 }
 
-export type ServerExtensionListOutput = ReadonlyArray<{
+export type ExtensionListOutput = ReadonlyArray<{
   readonly id: string
   readonly name: string
   readonly version: string
@@ -2252,14 +2367,14 @@ export type ServerExtensionListOutput = ReadonlyArray<{
   readonly metadata: { readonly [x: string]: unknown }
   readonly error?: string | undefined
 }>
-export type ServerExtensionListOperation<E = never> = () => Effect.Effect<ServerExtensionListOutput, E>
+export type ExtensionListOperation<E = never> = () => Effect.Effect<ExtensionListOutput, E>
 
-export type ServerExtensionInspectInput = {
+export type ExtensionInspectInput = {
   readonly sourceUrlOrPath: string
   readonly subpath?: string | undefined
   readonly ref?: string | undefined
 }
-export type ServerExtensionInspectOutput = {
+export type ExtensionInspectOutput = {
   readonly source: {
     readonly type: "git" | "local" | "archive" | "builtin"
     readonly location: string
@@ -2350,11 +2465,11 @@ export type ServerExtensionInspectOutput = {
     readonly timestamp: number
   }
 }
-export type ServerExtensionInspectOperation<E = never> = (
-  input: ServerExtensionInspectInput,
-) => Effect.Effect<ServerExtensionInspectOutput, E>
+export type ExtensionInspectOperation<E = never> = (
+  input: ExtensionInspectInput,
+) => Effect.Effect<ExtensionInspectOutput, E>
 
-export type ServerExtensionProposeAdapterInput = {
+export type ExtensionProposeAdapterInput = {
   readonly cir: {
     readonly id: string
     readonly name: string
@@ -2423,7 +2538,7 @@ export type ServerExtensionProposeAdapterInput = {
     readonly error?: string | undefined
   }
 }
-export type ServerExtensionProposeAdapterOutput = {
+export type ExtensionProposeAdapterOutput = {
   readonly extensionId: string
   readonly platform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
   readonly category: "skill" | "mcp" | "rule" | "plugin"
@@ -2442,19 +2557,21 @@ export type ServerExtensionProposeAdapterOutput = {
   readonly validationErrors?: ReadonlyArray<string> | undefined
   readonly requiresApproval: boolean
 }
-export type ServerExtensionProposeAdapterOperation<E = never> = (
-  input: ServerExtensionProposeAdapterInput,
-) => Effect.Effect<ServerExtensionProposeAdapterOutput, E>
+export type ExtensionProposeAdapterOperation<E = never> = (
+  input: ExtensionProposeAdapterInput,
+) => Effect.Effect<ExtensionProposeAdapterOutput, E>
 
-export type ServerExtensionInstallInput = {
+export type ExtensionInstallInput = {
   readonly sourceUrlOrPath: string
   readonly subpath?: string | undefined
   readonly ref?: string | undefined
   readonly targetScope: "global" | "project"
   readonly expectedCategory?: ("skill" | "mcp" | "rule" | "plugin") | undefined
   readonly overrideName?: string | undefined
+  readonly projectDirectory?: string | undefined
+  readonly mcpConfig?: { readonly [x: string]: unknown } | undefined
 }
-export type ServerExtensionInstallOutput = {
+export type ExtensionInstallOutput = {
   readonly id: string
   readonly name: string
   readonly version: string
@@ -2521,12 +2638,12 @@ export type ServerExtensionInstallOutput = {
   readonly metadata: { readonly [x: string]: unknown }
   readonly error?: string | undefined
 }
-export type ServerExtensionInstallOperation<E = never> = (
-  input: ServerExtensionInstallInput,
-) => Effect.Effect<ServerExtensionInstallOutput, E>
+export type ExtensionInstallOperation<E = never> = (
+  input: ExtensionInstallInput,
+) => Effect.Effect<ExtensionInstallOutput, E>
 
-export type ServerExtensionToggleInput = { readonly id: string; readonly enabled: boolean }
-export type ServerExtensionToggleOutput =
+export type ExtensionToggleInput = { readonly id: string; readonly enabled: boolean }
+export type ExtensionToggleOutput =
   | {
       readonly id: string
       readonly name: string
@@ -2595,12 +2712,12 @@ export type ServerExtensionToggleOutput =
       readonly error?: string | undefined
     }
   | undefined
-export type ServerExtensionToggleOperation<E = never> = (
-  input: ServerExtensionToggleInput,
-) => Effect.Effect<ServerExtensionToggleOutput, E>
+export type ExtensionToggleOperation<E = never> = (
+  input: ExtensionToggleInput,
+) => Effect.Effect<ExtensionToggleOutput, E>
 
-export type ServerExtensionRollbackInput = { readonly id: string; readonly targetVersion: string }
-export type ServerExtensionRollbackOutput =
+export type ExtensionRollbackInput = { readonly id: string; readonly targetVersion: string }
+export type ExtensionRollbackOutput =
   | {
       readonly id: string
       readonly extensionId: string
@@ -2610,18 +2727,18 @@ export type ServerExtensionRollbackOutput =
       readonly reason: string
     }
   | undefined
-export type ServerExtensionRollbackOperation<E = never> = (
-  input: ServerExtensionRollbackInput,
-) => Effect.Effect<ServerExtensionRollbackOutput, E>
+export type ExtensionRollbackOperation<E = never> = (
+  input: ExtensionRollbackInput,
+) => Effect.Effect<ExtensionRollbackOutput, E>
 
-export type ServerExtensionRemoveInput = { readonly id: string }
-export type ServerExtensionRemoveOutput = boolean
-export type ServerExtensionRemoveOperation<E = never> = (
-  input: ServerExtensionRemoveInput,
-) => Effect.Effect<ServerExtensionRemoveOutput, E>
+export type ExtensionRemoveInput = { readonly id: string }
+export type ExtensionRemoveOutput = boolean
+export type ExtensionRemoveOperation<E = never> = (
+  input: ExtensionRemoveInput,
+) => Effect.Effect<ExtensionRemoveOutput, E>
 
-export type ServerExtensionMcpTestInput = { readonly name: string; readonly config: Mcp.LocalConfig | Mcp.RemoteConfig }
-export type ServerExtensionMcpTestOutput = {
+export type ExtensionMcpTestInput = { readonly name: string; readonly config: Mcp.LocalConfig | Mcp.RemoteConfig }
+export type ExtensionMcpTestOutput = {
   readonly server: string
   readonly transport: "stdio" | "http" | "sse"
   readonly success: boolean
@@ -2639,19 +2756,19 @@ export type ServerExtensionMcpTestOutput = {
     readonly authValid?: boolean | undefined
   }
 }
-export type ServerExtensionMcpTestOperation<E = never> = (
-  input: ServerExtensionMcpTestInput,
-) => Effect.Effect<ServerExtensionMcpTestOutput, E>
+export type ExtensionMcpTestOperation<E = never> = (
+  input: ExtensionMcpTestInput,
+) => Effect.Effect<ExtensionMcpTestOutput, E>
 
-export interface ServerExtensionApi<E = never> {
-  readonly list: ServerExtensionListOperation<E>
-  readonly inspect: ServerExtensionInspectOperation<E>
-  readonly proposeAdapter: ServerExtensionProposeAdapterOperation<E>
-  readonly install: ServerExtensionInstallOperation<E>
-  readonly toggle: ServerExtensionToggleOperation<E>
-  readonly rollback: ServerExtensionRollbackOperation<E>
-  readonly remove: ServerExtensionRemoveOperation<E>
-  readonly mcp: { readonly test: ServerExtensionMcpTestOperation<E> }
+export interface ExtensionApi<E = never> {
+  readonly list: ExtensionListOperation<E>
+  readonly inspect: ExtensionInspectOperation<E>
+  readonly proposeAdapter: ExtensionProposeAdapterOperation<E>
+  readonly install: ExtensionInstallOperation<E>
+  readonly toggle: ExtensionToggleOperation<E>
+  readonly rollback: ExtensionRollbackOperation<E>
+  readonly remove: ExtensionRemoveOperation<E>
+  readonly mcp: { readonly test: ExtensionMcpTestOperation<E> }
 }
 
 export type FormListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
@@ -4205,7 +4322,7 @@ export interface AppApi<E = never> {
   readonly mcp: McpApi<E>
   readonly credential: CredentialApi<E>
   readonly project: ProjectApi<E>
-  readonly "server.extension": ServerExtensionApi<E>
+  readonly extension: ExtensionApi<E>
   readonly form: FormApi<E>
   readonly permission: PermissionApi<E>
   readonly file: FileApi<E>

@@ -617,12 +617,30 @@ fn resolve_or_bootstrap_zig(cache_root: &Path, host: &str) -> Result<PathBuf, St
                 )
             })?;
         }
-        fs::rename(&unpacked, &install_dir).map_err(|e| {
-            format!(
+        let mut last_err = None;
+        for attempt in 0..15 {
+            match fs::rename(&unpacked, &install_dir) {
+                Ok(()) => {
+                    last_err = None;
+                    break;
+                }
+                Err(e) if cfg!(windows) && e.kind() == std::io::ErrorKind::PermissionDenied && attempt < 14 => {
+                    last_err = Some(e);
+                    std::thread::sleep(std::time::Duration::from_millis(300));
+                }
+                Err(e) => {
+                    last_err = Some(e);
+                    break;
+                }
+            }
+        }
+        if let Some(e) = last_err {
+            return Err(format!(
                 "terminal build: failed to install Zig into `{}` ({e})",
                 install_dir.display()
-            )
-        })
+            ));
+        }
+        Ok(())
     })();
     fs::remove_dir_all(&stage).ok();
     res?;

@@ -1278,6 +1278,21 @@ pub fn project_list(input: &ProjectListInput) -> Call<ProjectListOutput> {
     call
 }
 
+/// `POST /api/project` (`create`)
+pub fn project_create(input: &ProjectCreateInput) -> Call<ProjectCreateOutput> {
+    let mut call = Call::new("POST", "/api/project".to_owned(), Reply::Json, 200, &[400, 401]);
+    call.object();
+    call.field("name", &input.name);
+    call.field("directory", &input.directory);
+    if let Some(value) = &input.commands {
+        call.field("commands", value);
+    }
+    if let Some(value) = &input.icon {
+        call.field("icon", value);
+    }
+    call
+}
+
 /// `PATCH /api/project/:projectID` (`update`)
 pub fn project_update(input: &ProjectUpdateInput) -> Call<ProjectUpdateOutput> {
     let mut call = Call::new("PATCH", String::new(), Reply::Json, 200, &[400, 401, 404]);
@@ -1295,6 +1310,246 @@ pub fn project_update(input: &ProjectUpdateInput) -> Call<ProjectUpdateOutput> {
     if let Some(value) = &input.commands {
         call.field("commands", value);
     }
+    call
+}
+
+/// `DELETE /api/project/:projectID` (`delete`)
+pub fn project_delete(input: &ProjectDeleteInput) -> Call<ProjectDeleteOutput> {
+    let mut call = Call::new("DELETE", String::new(), Reply::Json, 200, &[400, 401, 404]);
+    call.path = format!("/api/project/{}", call.param(&input.project_id));
+    call
+}
+
+/// `GET /api/project/:projectID/folders` (`folders.list`)
+pub fn project_folders_list(input: &ProjectFoldersListInput) -> Call<ProjectFoldersListOutput> {
+    let mut call = Call::new("GET", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!("/api/project/{}/folders", call.param(&input.project_id));
+    call
+}
+
+/// `POST /api/project/:projectID/folders` (`folders.add`)
+pub fn project_folders_add(input: &ProjectFoldersAddInput) -> Call<ProjectFoldersAddOutput> {
+    let mut call = Call::new("POST", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!("/api/project/{}/folders", call.param(&input.project_id));
+    call.object();
+    call.field("directory", &input.directory);
+    if let Some(value) = &input.name {
+        call.field("name", value);
+    }
+    if let Some(value) = &input.is_primary {
+        call.field("isPrimary", value);
+    }
+    call
+}
+
+/// `DELETE /api/project/:projectID/folders` (`folders.remove`)
+pub fn project_folders_remove(input: &ProjectFoldersRemoveInput) -> Call<ProjectFoldersRemoveOutput> {
+    let mut call = Call::new("DELETE", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!("/api/project/{}/folders", call.param(&input.project_id));
+    call.object();
+    call.field("directory", &input.directory);
+    call
+}
+
+/// `POST /api/project/:projectID/folders/primary` (`folders.setPrimary`)
+pub fn project_folders_set_primary(input: &ProjectFoldersSetPrimaryInput) -> Call<ProjectFoldersSetPrimaryOutput> {
+    let mut call = Call::new("POST", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!("/api/project/{}/folders/primary", call.param(&input.project_id));
+    call.object();
+    call.field("directory", &input.directory);
+    call
+}
+
+/// `POST /api/project/:projectID/folders/relink` (`folders.relink`)
+pub fn project_folders_relink(input: &ProjectFoldersRelinkInput) -> Call<ProjectFoldersRelinkOutput> {
+    let mut call = Call::new("POST", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!("/api/project/{}/folders/relink", call.param(&input.project_id));
+    call.object();
+    call.field("oldDirectory", &input.old_directory);
+    call.field("newDirectory", &input.new_directory);
+    call
+}
+
+/// `GET /api/project/:projectID/folders/tree` (`folders.tree`)
+pub fn project_folders_tree(input: &ProjectFoldersTreeInput) -> Call<ProjectFoldersTreeOutput> {
+    let mut call = Call::new("GET", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!("/api/project/{}/folders/tree", call.param(&input.project_id));
+    call
+}
+
+/// `GET /api/project/:projectID/attachments` (`attachments.list`)
+pub fn project_attachments_list(input: &ProjectAttachmentsListInput) -> Call<ProjectAttachmentsListOutput> {
+    let mut call = Call::new("GET", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!("/api/project/{}/attachments", call.param(&input.project_id));
+    call
+}
+
+/// `GET /api/project/:projectID/attachments/search` (`attachments.search`)
+pub fn project_attachments_search(input: &ProjectAttachmentsSearchInput) -> Call<ProjectAttachmentsSearchOutput> {
+    let mut call = Call::new("GET", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!("/api/project/{}/attachments/search", call.param(&input.project_id));
+    call.query("q", &input.q);
+    call
+}
+
+/// `GET /api/project/:projectID/attachments/:attachmentID/content` (`attachments.read`)
+pub fn project_attachments_read(input: &ProjectAttachmentsReadInput) -> Call<ProjectAttachmentsReadOutput> {
+    let mut call = Call::new("GET", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!(
+        "/api/project/{}/attachments/{}/content",
+        call.param(&input.project_id),
+        call.param(&input.attachment_id)
+    );
+    call
+}
+
+/// `POST /api/project/:projectID/attachments` (`attachments.add`)
+pub fn project_attachments_add(input: &ProjectAttachmentsAddInput) -> Call<ProjectAttachmentsAddOutput> {
+    let mut call = Call::new("POST", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!("/api/project/{}/attachments", call.param(&input.project_id));
+    call.object();
+    call.field("name", &input.name);
+    call.field("filePath", &input.file_path);
+    if let Some(value) = &input.mime_type {
+        call.field("mimeType", value);
+    }
+    call
+}
+
+/// `DELETE /api/project/:projectID/attachments/:attachmentID` (`attachments.remove`)
+pub fn project_attachments_remove(input: &ProjectAttachmentsRemoveInput) -> Call<ProjectAttachmentsRemoveOutput> {
+    let mut call = Call::new("DELETE", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path =
+        format!("/api/project/{}/attachments/{}", call.param(&input.project_id), call.param(&input.attachment_id));
+    call
+}
+
+/// `GET /api/project/:projectID/conversations` (`conversations.list`)
+pub fn project_conversations_list(input: &ProjectConversationsListInput) -> Call<ProjectConversationsListOutput> {
+    let mut call = Call::new("GET", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!("/api/project/{}/conversations", call.param(&input.project_id));
+    call
+}
+
+/// `POST /api/project/:projectID/conversations` (`conversations.create`)
+pub fn project_conversations_create(input: &ProjectConversationsCreateInput) -> Call<ProjectConversationsCreateOutput> {
+    let mut call = Call::new("POST", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!("/api/project/{}/conversations", call.param(&input.project_id));
+    call.object();
+    if let Some(value) = &input.title {
+        call.field("title", value);
+    }
+    call
+}
+
+/// `PATCH /api/project/:projectID/conversations/:sessionID` (`conversations.rename`)
+pub fn project_conversations_rename(input: &ProjectConversationsRenameInput) -> Call<ProjectConversationsRenameOutput> {
+    let mut call = Call::new("PATCH", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path =
+        format!("/api/project/{}/conversations/{}", call.param(&input.project_id), call.param(&input.session_id));
+    call.object();
+    call.field("title", &input.title);
+    call
+}
+
+/// `POST /api/project/:projectID/conversations/:sessionID/archive` (`conversations.archive`)
+pub fn project_conversations_archive(
+    input: &ProjectConversationsArchiveInput,
+) -> Call<ProjectConversationsArchiveOutput> {
+    let mut call = Call::new("POST", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!(
+        "/api/project/{}/conversations/{}/archive",
+        call.param(&input.project_id),
+        call.param(&input.session_id)
+    );
+    call
+}
+
+/// `GET /api/extension` (`list`)
+pub fn extension_list() -> Call<ExtensionListOutput> {
+    Call::new("GET", "/api/extension".to_owned(), Reply::Json, 200, &[400, 401])
+}
+
+/// `POST /api/extension/inspect` (`inspect`)
+pub fn extension_inspect(input: &ExtensionInspectInput) -> Call<ExtensionInspectOutput> {
+    let mut call = Call::new("POST", "/api/extension/inspect".to_owned(), Reply::Json, 200, &[400, 401]);
+    call.object();
+    call.field("sourceUrlOrPath", &input.source_url_or_path);
+    if let Some(value) = &input.subpath {
+        call.field("subpath", value);
+    }
+    if let Some(value) = &input.r#ref {
+        call.field("ref", value);
+    }
+    call
+}
+
+/// `POST /api/extension/adapter/propose` (`proposeAdapter`)
+pub fn extension_propose_adapter(input: &ExtensionProposeAdapterInput) -> Call<ExtensionProposeAdapterOutput> {
+    let mut call = Call::new("POST", "/api/extension/adapter/propose".to_owned(), Reply::Json, 200, &[400, 401]);
+    call.object();
+    call.field("cir", &input.cir);
+    call
+}
+
+/// `POST /api/extension/install` (`install`)
+pub fn extension_install(input: &ExtensionInstallInput) -> Call<ExtensionInstallOutput> {
+    let mut call = Call::new("POST", "/api/extension/install".to_owned(), Reply::Json, 200, &[400, 401]);
+    call.object();
+    call.field("sourceUrlOrPath", &input.source_url_or_path);
+    if let Some(value) = &input.subpath {
+        call.field("subpath", value);
+    }
+    if let Some(value) = &input.r#ref {
+        call.field("ref", value);
+    }
+    call.field("targetScope", &input.target_scope);
+    if let Some(value) = &input.expected_category {
+        call.field("expectedCategory", value);
+    }
+    if let Some(value) = &input.override_name {
+        call.field("overrideName", value);
+    }
+    if let Some(value) = &input.project_directory {
+        call.field("projectDirectory", value);
+    }
+    if let Some(value) = &input.mcp_config {
+        call.field("mcpConfig", value);
+    }
+    call
+}
+
+/// `POST /api/extension/:id/toggle` (`toggle`)
+pub fn extension_toggle(input: &ExtensionToggleInput) -> Call<ExtensionToggleOutput> {
+    let mut call = Call::new("POST", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!("/api/extension/{}/toggle", call.param(&input.id));
+    call.object();
+    call.field("enabled", &input.enabled);
+    call
+}
+
+/// `POST /api/extension/:id/rollback` (`rollback`)
+pub fn extension_rollback(input: &ExtensionRollbackInput) -> Call<ExtensionRollbackOutput> {
+    let mut call = Call::new("POST", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!("/api/extension/{}/rollback", call.param(&input.id));
+    call.object();
+    call.field("targetVersion", &input.target_version);
+    call
+}
+
+/// `DELETE /api/extension/:id` (`remove`)
+pub fn extension_remove(input: &ExtensionRemoveInput) -> Call<ExtensionRemoveOutput> {
+    let mut call = Call::new("DELETE", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!("/api/extension/{}", call.param(&input.id));
+    call
+}
+
+/// `POST /api/extension/mcp/test` (`mcp.test`)
+pub fn extension_mcp_test(input: &ExtensionMcpTestInput) -> Call<ExtensionMcpTestOutput> {
+    let mut call = Call::new("POST", "/api/extension/mcp/test".to_owned(), Reply::Json, 200, &[400, 401]);
+    call.object();
+    call.field("name", &input.name);
+    call.field("config", &input.config);
     call
 }
 
@@ -3236,6 +3491,15 @@ pub fn probe(name: &str, input: &serde_json::Value) -> Option<Result<Call<serde_
         "project.list" => {
             Some((|| Ok(project_list(&ProjectListInput { archived: field(input, "archived")? }).cast()))())
         }
+        "project.create" => Some((|| {
+            Ok(project_create(&ProjectCreateInput {
+                name: field(input, "name")?,
+                directory: field(input, "directory")?,
+                commands: field(input, "commands")?,
+                icon: field(input, "icon")?,
+            })
+            .cast())
+        })()),
         "project.update" => Some((|| {
             Ok(project_update(&ProjectUpdateInput {
                 project_id: field(input, "projectID")?,
@@ -3243,6 +3507,154 @@ pub fn probe(name: &str, input: &serde_json::Value) -> Option<Result<Call<serde_
                 name: field(input, "name")?,
                 icon: field(input, "icon")?,
                 commands: field(input, "commands")?,
+            })
+            .cast())
+        })()),
+        "project.delete" => {
+            Some((|| Ok(project_delete(&ProjectDeleteInput { project_id: field(input, "projectID")? }).cast()))())
+        }
+        "project.folders.list" => Some((|| {
+            Ok(project_folders_list(&ProjectFoldersListInput { project_id: field(input, "projectID")? }).cast())
+        })()),
+        "project.folders.add" => Some((|| {
+            Ok(project_folders_add(&ProjectFoldersAddInput {
+                project_id: field(input, "projectID")?,
+                directory: field(input, "directory")?,
+                name: field(input, "name")?,
+                is_primary: field(input, "isPrimary")?,
+            })
+            .cast())
+        })()),
+        "project.folders.remove" => Some((|| {
+            Ok(project_folders_remove(&ProjectFoldersRemoveInput {
+                project_id: field(input, "projectID")?,
+                directory: field(input, "directory")?,
+            })
+            .cast())
+        })()),
+        "project.folders.setPrimary" => Some((|| {
+            Ok(project_folders_set_primary(&ProjectFoldersSetPrimaryInput {
+                project_id: field(input, "projectID")?,
+                directory: field(input, "directory")?,
+            })
+            .cast())
+        })()),
+        "project.folders.relink" => Some((|| {
+            Ok(project_folders_relink(&ProjectFoldersRelinkInput {
+                project_id: field(input, "projectID")?,
+                old_directory: field(input, "oldDirectory")?,
+                new_directory: field(input, "newDirectory")?,
+            })
+            .cast())
+        })()),
+        "project.folders.tree" => Some((|| {
+            Ok(project_folders_tree(&ProjectFoldersTreeInput { project_id: field(input, "projectID")? }).cast())
+        })()),
+        "project.attachments.list" => Some((|| {
+            Ok(project_attachments_list(&ProjectAttachmentsListInput { project_id: field(input, "projectID")? }).cast())
+        })()),
+        "project.attachments.search" => Some((|| {
+            Ok(project_attachments_search(&ProjectAttachmentsSearchInput {
+                project_id: field(input, "projectID")?,
+                q: field(input, "q")?,
+            })
+            .cast())
+        })()),
+        "project.attachments.read" => Some((|| {
+            Ok(project_attachments_read(&ProjectAttachmentsReadInput {
+                project_id: field(input, "projectID")?,
+                attachment_id: field(input, "attachmentID")?,
+            })
+            .cast())
+        })()),
+        "project.attachments.add" => Some((|| {
+            Ok(project_attachments_add(&ProjectAttachmentsAddInput {
+                project_id: field(input, "projectID")?,
+                name: field(input, "name")?,
+                file_path: field(input, "filePath")?,
+                mime_type: field(input, "mimeType")?,
+            })
+            .cast())
+        })()),
+        "project.attachments.remove" => Some((|| {
+            Ok(project_attachments_remove(&ProjectAttachmentsRemoveInput {
+                project_id: field(input, "projectID")?,
+                attachment_id: field(input, "attachmentID")?,
+            })
+            .cast())
+        })()),
+        "project.conversations.list" => Some((|| {
+            Ok(project_conversations_list(&ProjectConversationsListInput { project_id: field(input, "projectID")? })
+                .cast())
+        })()),
+        "project.conversations.create" => Some((|| {
+            Ok(project_conversations_create(&ProjectConversationsCreateInput {
+                project_id: field(input, "projectID")?,
+                title: field(input, "title")?,
+            })
+            .cast())
+        })()),
+        "project.conversations.rename" => Some((|| {
+            Ok(project_conversations_rename(&ProjectConversationsRenameInput {
+                project_id: field(input, "projectID")?,
+                session_id: field(input, "sessionID")?,
+                title: field(input, "title")?,
+            })
+            .cast())
+        })()),
+        "project.conversations.archive" => Some((|| {
+            Ok(project_conversations_archive(&ProjectConversationsArchiveInput {
+                project_id: field(input, "projectID")?,
+                session_id: field(input, "sessionID")?,
+            })
+            .cast())
+        })()),
+        "extension.list" => Some((|| Ok(extension_list().cast()))()),
+        "extension.inspect" => Some((|| {
+            Ok(extension_inspect(&ExtensionInspectInput {
+                source_url_or_path: field(input, "sourceUrlOrPath")?,
+                subpath: field(input, "subpath")?,
+                r#ref: field(input, "ref")?,
+            })
+            .cast())
+        })()),
+        "extension.proposeAdapter" => {
+            Some(
+                (|| Ok(extension_propose_adapter(&ExtensionProposeAdapterInput { cir: field(input, "cir")? }).cast()))(
+                ),
+            )
+        }
+        "extension.install" => Some((|| {
+            Ok(extension_install(&ExtensionInstallInput {
+                source_url_or_path: field(input, "sourceUrlOrPath")?,
+                subpath: field(input, "subpath")?,
+                r#ref: field(input, "ref")?,
+                target_scope: field(input, "targetScope")?,
+                expected_category: field(input, "expectedCategory")?,
+                override_name: field(input, "overrideName")?,
+                project_directory: field(input, "projectDirectory")?,
+                mcp_config: field(input, "mcpConfig")?,
+            })
+            .cast())
+        })()),
+        "extension.toggle" => Some((|| {
+            Ok(extension_toggle(&ExtensionToggleInput { id: field(input, "id")?, enabled: field(input, "enabled")? })
+                .cast())
+        })()),
+        "extension.rollback" => Some((|| {
+            Ok(extension_rollback(&ExtensionRollbackInput {
+                id: field(input, "id")?,
+                target_version: field(input, "targetVersion")?,
+            })
+            .cast())
+        })()),
+        "extension.remove" => {
+            Some((|| Ok(extension_remove(&ExtensionRemoveInput { id: field(input, "id")? }).cast()))())
+        }
+        "extension.mcp.test" => Some((|| {
+            Ok(extension_mcp_test(&ExtensionMcpTestInput {
+                name: field(input, "name")?,
+                config: field(input, "config")?,
             })
             .cast())
         })()),
