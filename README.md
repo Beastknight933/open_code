@@ -141,11 +141,13 @@ See [`LICENSE`](./LICENSE), [`docs/LICENSING.md`](./docs/LICENSING.md), and [`do
 
 ## 9. Documentation Index
 
+Start at [`docs/README.md`](./docs/README.md) for the full documentation hub.
+
 - [`docs/PROJECT_IDENTITY.md`](./docs/PROJECT_IDENTITY.md) — Identity, paths, env vars, and compatibility boundaries
 - [`docs/PROJECT_ORIGIN_AND_ATTRIBUTION.md`](./docs/PROJECT_ORIGIN_AND_ATTRIBUTION.md) — OpenCode origin and attribution
 - [`docs/LICENSING.md`](./docs/LICENSING.md) & [`docs/LICENSING_PROVENANCE_MATRIX.md`](./docs/LICENSING_PROVENANCE_MATRIX.md) — Dual licensing guide and provenance table
 - [`docs/LEGACY_IDENTITY_MIGRATION.md`](./docs/LEGACY_IDENTITY_MIGRATION.md) — Migrating from `opencode-enhanced` and `opencode`
 - [`docs/BRANDING_ASSET_INVENTORY.md`](./docs/BRANDING_ASSET_INVENTORY.md) — Vector logos, icons, and design decisions
-- [`docs/REBRANDING_AUDIT_REPORT.md`](./docs/REBRANDING_AUDIT_REPORT.md) — Legacy reference classification audit
-- [`docs/REBRANDING_TEST_REPORT.md`](./docs/REBRANDING_TEST_REPORT.md) — Post-rebranding build & test verification
+- [`docs/engineering/REPOSITORY_HEALTH_AUDIT.md`](./docs/engineering/REPOSITORY_HEALTH_AUDIT.md) — Optimization & technical debt audit reports
+- [`docs/archive/historical-engineering-records/`](./docs/archive/historical-engineering-records/) — Archived migration, rebranding, and audit records
 - [`CONTRIBUTING.md`](./CONTRIBUTING.md) — Contribution guidelines
