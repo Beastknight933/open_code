@@ -1053,6 +1053,190 @@ declare module "opencode:plugin" {
     permissions: PermissionRuleset
   }
 
+  export type AgentRuntimeAgentDescriptor = {
+    id: string
+    name: string
+    description?: string
+    runtimeID: AgentRuntimeID
+    mode: "primary" | "subagent" | "all"
+    source: "native" | "deepseek-cordis" | "plugin"
+  }
+
+  export type AgentRuntimeAuditDecision = "allow" | "deny" | "ask"
+
+  export type AgentRuntimeAuditEntry = {
+    id: string
+    timestamp: number
+    runtimeID: AgentRuntimeID
+    sessionID: string
+    agentID?: string
+    taskID?: string
+    action: string
+    resource: string
+    decision: AgentRuntimeAuditDecision
+    reason?: string
+    guardID?: string
+    source: "policy" | "guard" | "approval" | "boundary" | "delegation"
+  }
+
+  export type AgentRuntimeCapabilities = {
+    streaming: boolean
+    toolCalling: boolean
+    multiStep: boolean
+    sessionRestore: boolean
+    wireCancellation: boolean
+    subagents: boolean
+    cordisPlugins: boolean
+    nativeSkills: boolean
+    mcpServers: boolean
+    approvalCallbacks: boolean
+    userQuestions: boolean
+    resourceAccounting: boolean
+    sandboxEnforcement: AgentRuntimeSandboxEnforcement
+    notes?: string[]
+  }
+
+  export type AgentRuntimeEventEnvelope = {
+    id: string
+    runtimeID: AgentRuntimeID
+    sessionID: string
+    externalSessionID?: string
+    agentID?: string
+    taskID?: string
+    timestamp: number
+    kind: AgentRuntimeEventKind
+    summary?: string
+    rawEvent?: unknown
+  }
+
+  export type AgentRuntimeEventKind = "runtime.initialized" | "runtime.shutdown" | "runtime.error" | "session.created" | "session.restored" | "session.status" | "execution.started" | "execution.completed" | "execution.failed" | "execution.cancelled" | "message.delta" | "message.completed" | "tool.called" | "tool.completed" | "approval.requested" | "approval.decided" | "subagent.started" | "subagent.finished" | "raw"
+
+  export type AgentRuntimeHealth = {
+    runtimeID: AgentRuntimeID
+    status: AgentRuntimeHealthStatus
+    initialized: boolean
+    activeSessions: number
+    message?: string
+    diagnostics?: Record<string, unknown>
+    checkedAt: number
+  }
+
+  export type AgentRuntimeHealthStatus = "ready" | "degraded" | "unavailable" | "stopped"
+
+  /** Stable identifier of an agent runtime hosted by Zevrik. */
+  export type AgentRuntimeID = string
+
+  export type AgentRuntimeInfo = {
+    id: AgentRuntimeID
+    name: string
+    description: string
+    version: string
+    pinnedCommit?: string
+    isDefault: boolean
+    isSelected: boolean
+    capabilities: AgentRuntimeCapabilities
+    health: AgentRuntimeHealth
+    usage: AgentRuntimeResourceUsage
+  }
+
+  export type AgentRuntimeOrchestrationEvent = {
+    timestamp: number
+    type: "graph.started" | "graph.completed" | "graph.cancelled" | "task.ready" | "task.awaiting_approval" | "task.started" | "task.retry" | "task.completed" | "task.failed" | "task.cancelled" | "task.skipped" | "task.blocked" | "scope.conflict_serialized"
+    taskID?: string
+    runtimeID?: AgentRuntimeID
+    detail?: string
+  }
+
+  export type AgentRuntimeOrchestrationResult = {
+    graphID: string
+    status: "completed" | "partial" | "failed" | "cancelled"
+    tasks: AgentRuntimeOrchestrationTaskState[]
+    events: AgentRuntimeOrchestrationEvent[]
+    startedAt: number
+    completedAt: number
+    summary: string
+  }
+
+  export type AgentRuntimeOrchestrationTaskSpec = {
+    id: string
+    title: string
+    description: string
+    prompt: string
+    agentID?: string
+    runtimeID?: AgentRuntimeID
+    providerID?: string
+    modelID?: string
+    blockedBy?: string[]
+    writeScopes?: string[]
+    requiresApproval?: boolean
+    maxAttempts?: number
+    delegatedPermissions?: PermissionRuleset
+    parentTaskID?: string
+  }
+
+  export type AgentRuntimeOrchestrationTaskState = {
+    id: string
+    title: string
+    status: AgentRuntimeTaskStatus
+    revision: number
+    attempt: number
+    runtimeID: AgentRuntimeID
+    agentID?: string
+    sessionID?: string
+    blockedBy: string[]
+    writeScopes: string[]
+    writeScopeWarnings: string[]
+    output?: string
+    error?: string
+    startedAt?: number
+    completedAt?: number
+  }
+
+  export type AgentRuntimeResourceUsage = {
+    inputTokens: number
+    outputTokens: number
+    cacheReadTokens: number
+    cacheWriteTokens: number
+    reasoningTokens: number
+    requests: number
+    toolCalls: number
+    durationMs: number
+    errors: number
+  }
+
+  export type AgentRuntimeRunResult = {
+    sessionID: string
+    externalSessionID?: string
+    runtimeID: AgentRuntimeID
+    status: "completed" | "failed" | "cancelled" | "queued"
+    output: string
+    error?: string
+    events: AgentRuntimeEventEnvelope[]
+    usage: AgentRuntimeResourceUsage
+  }
+
+  export type AgentRuntimeSandboxEnforcement = "none" | "partial" | "full"
+
+  export type AgentRuntimeSessionBinding = {
+    runtimeID: AgentRuntimeID
+    externalSessionID?: string
+    pinnedCommit?: string
+    switchedFrom?: AgentRuntimeID
+    boundAt: number
+  }
+
+  export type AgentRuntimeSessionInspectResult = {
+    sessionID: string
+    binding?: AgentRuntimeSessionBinding
+    status: "idle" | "running" | "unknown"
+    title?: string
+    projectID?: string
+    agent?: string
+    messageCount: number
+  }
+
+  export type AgentRuntimeTaskStatus = "pending" | "ready" | "awaiting_approval" | "running" | "completed" | "failed" | "cancelled" | "skipped" | "blocked"
+
   export type AgentUpdated = _Event1<"agent.updated", unknown>
 
   export type ApiLocationRef = {
@@ -1502,6 +1686,7 @@ declare module "opencode:plugin" {
       mcp_apps?: boolean
       no_project?: boolean
       sidebar_multi_select?: boolean
+      multi_runtime?: boolean
       video_generate?: boolean | {
         model?: ConfigModelShort | {
           providerID: string
@@ -1802,6 +1987,11 @@ declare module "opencode:plugin" {
     adapterVersion?: string
     tools?: ExtensionMcpToolDescriptor[]
     security?: ExtensionSecurityReport
+    schemaVersion?: 1 | 2
+    targetRuntime?: string
+    runtimeRequirements?: ExtensionRuntimeRequirements
+    cordisMetadata?: ExtensionCordisMetadata
+    unsupportedFeatures?: string[]
     metadata: Record<string, unknown>
     error?: string
   }
@@ -1825,7 +2015,14 @@ declare module "opencode:plugin" {
     requiresApproval: boolean
   }
 
-  export type ExtensionExecutionMode = "native" | "adapted" | "shim" | "sandboxed"
+  export type ExtensionCordisMetadata = {
+    inject?: string[]
+    provides?: string[]
+    bundlePatch?: string
+    pluginKind?: "plugin" | "bundle" | "profile"
+  }
+
+  export type ExtensionExecutionMode = "native" | "adapted" | "shim" | "sandboxed" | "runtime-host"
 
   export type ExtensionMappableCapability = {
     capability: string
@@ -1870,7 +2067,7 @@ declare module "opencode:plugin" {
   }
 
   /** Originating AI agent ecosystem or extension platform. */
-  export type ExtensionPlatform = "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+  export type ExtensionPlatform = "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "deepseek-harness" | "cordis" | "custom"
 
   export type ExtensionRollbackRecord = {
     id: string
@@ -1879,6 +2076,14 @@ declare module "opencode:plugin" {
     targetVersion: string
     timestamp: number
     reason: string
+  }
+
+  export type ExtensionRuntimeRequirements = {
+    runtimeID: string
+    minVersion?: string
+    nodeRange?: string
+    pinnedCommit?: string
+    hostCapabilities?: string[]
   }
 
   export type ExtensionScope = "global" | "project"
@@ -5602,6 +5807,45 @@ declare module "opencode:plugin" {
             until?: number
           }) => Promise<PushSettings>
         }
+      }
+      runtime: {
+        agents: (input?: {
+          runtimeID?: string
+        }) => Promise<AgentRuntimeAgentDescriptor[]>
+        audit: (input?: {
+          limit?: number
+        }) => Promise<AgentRuntimeAuditEntry[]>
+        list: (input?: {}) => Promise<{
+          selected: AgentRuntimeID
+          data: AgentRuntimeInfo[]
+        }>
+        orchestrate: (input: {
+          graphID?: string
+          projectDir: string
+          tasks: AgentRuntimeOrchestrationTaskSpec[]
+          maxConcurrency?: number
+          defaultRuntimeID?: AgentRuntimeID
+        }) => Promise<AgentRuntimeOrchestrationResult>
+        run: (input: {
+          sessionID?: string
+          runtimeID?: AgentRuntimeID
+          prompt: string
+          cwd: string
+          agentID?: string
+          providerID?: string
+          modelID?: string
+          allowRuntimeSwitch?: boolean
+          delegatedPermissions?: PermissionRuleset
+        }) => Promise<AgentRuntimeRunResult>
+        select: (input: {
+          runtimeID: string
+        }) => Promise<AgentRuntimeInfo>
+        sessionInspect: (input: {
+          sessionID: string
+        }) => Promise<AgentRuntimeSessionInspectResult>
+        status: (input?: {
+          runtimeID?: string
+        }) => Promise<AgentRuntimeHealth[]>
       }
       session: {
         asset: (input: {

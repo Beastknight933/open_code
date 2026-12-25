@@ -2523,6 +2523,105 @@ pub fn experimental_space_reset() -> Call<()> {
     Call::new("POST", "/api/experimental/space/reset".to_owned(), Reply::Empty, 204, &[400, 401])
 }
 
+/// `GET /api/experimental/runtime` (`runtime.list`)
+pub fn experimental_runtime_list() -> Call<ExperimentalRuntimeListOutput> {
+    Call::new("GET", "/api/experimental/runtime".to_owned(), Reply::Json, 200, &[400, 401])
+}
+
+/// `GET /api/experimental/runtime/status` (`runtime.status`)
+pub fn experimental_runtime_status(input: &ExperimentalRuntimeStatusInput) -> Call<ExperimentalRuntimeStatusOutput> {
+    let mut call = Call::new("GET", "/api/experimental/runtime/status".to_owned(), Reply::Data, 200, &[400, 401]);
+    if let Some(value) = &input.runtime_id {
+        call.query("runtimeID", value);
+    }
+    call
+}
+
+/// `POST /api/experimental/runtime/select` (`runtime.select`)
+pub fn experimental_runtime_select(input: &ExperimentalRuntimeSelectInput) -> Call<ExperimentalRuntimeSelectOutput> {
+    let mut call = Call::new("POST", "/api/experimental/runtime/select".to_owned(), Reply::Json, 200, &[400, 401]);
+    call.object();
+    call.field("runtimeID", &input.runtime_id);
+    call
+}
+
+/// `GET /api/experimental/runtime/agents` (`runtime.agents`)
+pub fn experimental_runtime_agents(input: &ExperimentalRuntimeAgentsInput) -> Call<ExperimentalRuntimeAgentsOutput> {
+    let mut call = Call::new("GET", "/api/experimental/runtime/agents".to_owned(), Reply::Data, 200, &[400, 401]);
+    if let Some(value) = &input.runtime_id {
+        call.query("runtimeID", value);
+    }
+    call
+}
+
+/// `POST /api/experimental/runtime/run` (`runtime.run`)
+pub fn experimental_runtime_run(input: &ExperimentalRuntimeRunInput) -> Call<ExperimentalRuntimeRunOutput> {
+    let mut call = Call::new("POST", "/api/experimental/runtime/run".to_owned(), Reply::Json, 200, &[400, 401]);
+    call.object();
+    if let Some(value) = &input.session_id {
+        call.field("sessionID", value);
+    }
+    if let Some(value) = &input.runtime_id {
+        call.field("runtimeID", value);
+    }
+    call.field("prompt", &input.prompt);
+    call.field("cwd", &input.cwd);
+    if let Some(value) = &input.agent_id {
+        call.field("agentID", value);
+    }
+    if let Some(value) = &input.provider_id {
+        call.field("providerID", value);
+    }
+    if let Some(value) = &input.model_id {
+        call.field("modelID", value);
+    }
+    if let Some(value) = &input.allow_runtime_switch {
+        call.field("allowRuntimeSwitch", value);
+    }
+    if let Some(value) = &input.delegated_permissions {
+        call.field("delegatedPermissions", value);
+    }
+    call
+}
+
+/// `POST /api/experimental/runtime/orchestrate` (`runtime.orchestrate`)
+pub fn experimental_runtime_orchestrate(
+    input: &ExperimentalRuntimeOrchestrateInput,
+) -> Call<ExperimentalRuntimeOrchestrateOutput> {
+    let mut call = Call::new("POST", "/api/experimental/runtime/orchestrate".to_owned(), Reply::Json, 200, &[400, 401]);
+    call.object();
+    if let Some(value) = &input.graph_id {
+        call.field("graphID", value);
+    }
+    call.field("projectDir", &input.project_dir);
+    call.field("tasks", &input.tasks);
+    if let Some(value) = &input.max_concurrency {
+        call.field("maxConcurrency", value);
+    }
+    if let Some(value) = &input.default_runtime_id {
+        call.field("defaultRuntimeID", value);
+    }
+    call
+}
+
+/// `GET /api/experimental/runtime/audit` (`runtime.audit`)
+pub fn experimental_runtime_audit(input: &ExperimentalRuntimeAuditInput) -> Call<ExperimentalRuntimeAuditOutput> {
+    let mut call = Call::new("GET", "/api/experimental/runtime/audit".to_owned(), Reply::Data, 200, &[400, 401]);
+    if let Some(value) = &input.limit {
+        call.query("limit", value);
+    }
+    call
+}
+
+/// `GET /api/experimental/runtime/session/:sessionID` (`runtime.sessionInspect`)
+pub fn experimental_runtime_session_inspect(
+    input: &ExperimentalRuntimeSessionInspectInput,
+) -> Call<ExperimentalRuntimeSessionInspectOutput> {
+    let mut call = Call::new("GET", String::new(), Reply::Json, 200, &[400, 401]);
+    call.path = format!("/api/experimental/runtime/session/{}", call.param(&input.session_id));
+    call
+}
+
 /// `POST /api/experimental/location/scratch` (`location.scratch`)
 pub fn experimental_location_scratch() -> Call<ExperimentalLocationScratchOutput> {
     Call::new("POST", "/api/experimental/location/scratch".to_owned(), Reply::Json, 200, &[400, 401, 403, 404, 503])
@@ -4144,6 +4243,52 @@ pub fn probe(name: &str, input: &serde_json::Value) -> Option<Result<Call<serde_
             .cast())
         })()),
         "experimental.space.reset" => Some((|| Ok(experimental_space_reset().cast()))()),
+        "experimental.runtime.list" => Some((|| Ok(experimental_runtime_list().cast()))()),
+        "experimental.runtime.status" => Some((|| {
+            Ok(experimental_runtime_status(&ExperimentalRuntimeStatusInput { runtime_id: field(input, "runtimeID")? })
+                .cast())
+        })()),
+        "experimental.runtime.select" => Some((|| {
+            Ok(experimental_runtime_select(&ExperimentalRuntimeSelectInput { runtime_id: field(input, "runtimeID")? })
+                .cast())
+        })()),
+        "experimental.runtime.agents" => Some((|| {
+            Ok(experimental_runtime_agents(&ExperimentalRuntimeAgentsInput { runtime_id: field(input, "runtimeID")? })
+                .cast())
+        })()),
+        "experimental.runtime.run" => Some((|| {
+            Ok(experimental_runtime_run(&ExperimentalRuntimeRunInput {
+                session_id: field(input, "sessionID")?,
+                runtime_id: field(input, "runtimeID")?,
+                prompt: field(input, "prompt")?,
+                cwd: field(input, "cwd")?,
+                agent_id: field(input, "agentID")?,
+                provider_id: field(input, "providerID")?,
+                model_id: field(input, "modelID")?,
+                allow_runtime_switch: field(input, "allowRuntimeSwitch")?,
+                delegated_permissions: field(input, "delegatedPermissions")?,
+            })
+            .cast())
+        })()),
+        "experimental.runtime.orchestrate" => Some((|| {
+            Ok(experimental_runtime_orchestrate(&ExperimentalRuntimeOrchestrateInput {
+                graph_id: field(input, "graphID")?,
+                project_dir: field(input, "projectDir")?,
+                tasks: field(input, "tasks")?,
+                max_concurrency: field(input, "maxConcurrency")?,
+                default_runtime_id: field(input, "defaultRuntimeID")?,
+            })
+            .cast())
+        })()),
+        "experimental.runtime.audit" => Some((|| {
+            Ok(experimental_runtime_audit(&ExperimentalRuntimeAuditInput { limit: field(input, "limit")? }).cast())
+        })()),
+        "experimental.runtime.sessionInspect" => Some((|| {
+            Ok(experimental_runtime_session_inspect(&ExperimentalRuntimeSessionInspectInput {
+                session_id: field(input, "sessionID")?,
+            })
+            .cast())
+        })()),
         "experimental.location.scratch" => Some((|| Ok(experimental_location_scratch().cast()))()),
         "shell.list" => Some((|| Ok(shell_list(&ShellListInput { location: field(input, "location")? }).cast()))()),
         "shell.create" => Some((|| {

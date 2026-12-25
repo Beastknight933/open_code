@@ -36,6 +36,7 @@ import { makeMachine, makeMachineLink } from "./machine"
 import { makePersistentPtyHandoff } from "./persistent-pty-handoff"
 import { makeMediaGet } from "./media"
 import { makePush } from "./push"
+import { makeRuntime } from "./runtime"
 import { makeSpace } from "./space"
 import { type Outbound, runPtySocket } from "./pty-socket"
 
@@ -73,6 +74,7 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
     const machineLink = yield* makeMachineLink
     const browserTunnel = yield* makeBrowserTunnel
     const push = yield* makePush
+    const runtime = yield* makeRuntime
 
     return handlers
       .handleRaw("media.get", (ctx) => mediaGet(ctx.params.hash, ctx.request))
@@ -110,6 +112,14 @@ export const PersistentPtyHandler = HttpApiBuilder.group(Api, "server.experiment
       .handle("space.subscribe", (ctx) => space.subscribe(ctx.payload))
       .handle("space.unsubscribe", (ctx) => space.unsubscribe(ctx.payload))
       .handle("space.reset", () => space.reset())
+      .handle("runtime.list", () => runtime.list())
+      .handle("runtime.status", (ctx) => runtime.status(ctx.query.runtimeID))
+      .handle("runtime.select", (ctx) => runtime.select(ctx.payload.runtimeID))
+      .handle("runtime.agents", (ctx) => runtime.agents(ctx.query.runtimeID))
+      .handle("runtime.run", (ctx) => runtime.run(ctx.payload))
+      .handle("runtime.orchestrate", (ctx) => runtime.orchestrate(ctx.payload))
+      .handle("runtime.audit", (ctx) => runtime.audit(ctx.query.limit))
+      .handle("runtime.sessionInspect", (ctx) => runtime.sessionInspect(ctx.params.sessionID))
       .handle("artifacts.providers", (ctx) => artifact.providers(ctx.query, ctx.request))
       .handle("artifacts.list", (ctx) => artifact.list(ctx.query, ctx.request))
       .handle("artifacts.create", (ctx) => artifact.create(ctx.query, ctx.payload, ctx.request))

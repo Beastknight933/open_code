@@ -61,6 +61,8 @@ import {
   ProjectConversations,
 } from "@opencode/core/workspace-manager/index"
 import { ExtensionRegistry } from "@opencode/core/extension/registry"
+import { RuntimeSecurityGate } from "@opencode/core/runtime/security-gate"
+import { RuntimeRegistry } from "@opencode/core/runtime/registry"
 import { HttpEffect, HttpRouter, UrlParams } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
 import { Context, Effect, Layer, Option } from "effect"
@@ -142,6 +144,8 @@ const applicationServiceNodes = [
   ProjectAttachments.node,
   ProjectConversations.node,
   ExtensionRegistry.node,
+  RuntimeSecurityGate.node,
+  RuntimeRegistry.node,
   AppProcess.node,
   PushList.node,
   PushSender.node,

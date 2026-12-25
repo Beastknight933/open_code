@@ -517,6 +517,69 @@ const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME
             ),
           },
         }),
+        Spec.make("inspect", {
+          description: "Inspect a session's runtime binding and status",
+          params: {
+            sessionID: Argument.String("sessionID").pipe(Argument.withDescription("Session ID to inspect")),
+          },
+        }),
+      ],
+    }),
+    Spec.make("runtime", {
+      description: "Manage agent runtimes",
+      globalFlags: ServerFlags,
+      commands: [
+        Spec.make("list", {
+          description: "List registered agent runtimes and capabilities",
+        }),
+        Spec.make("status", {
+          description: "Show health diagnostics for one or all runtimes",
+          params: {
+            runtimeID: Argument.String("runtimeID").pipe(
+              Argument.withDescription("Optional runtime ID"),
+              Argument.optional,
+            ),
+          },
+        }),
+        Spec.make("select", {
+          description: "Select default agent runtime",
+          params: {
+            runtimeID: Argument.String("runtimeID").pipe(Argument.withDescription("Runtime ID to select")),
+          },
+        }),
+      ],
+    }),
+    Spec.make("agent", {
+      description: "List and invoke agents across runtimes",
+      globalFlags: ServerFlags,
+      commands: [
+        Spec.make("list", {
+          description: "List agents exposed across registered runtimes",
+          params: {
+            runtimeID: Flag.String("runtime").pipe(
+              Flag.withDescription("Filter to a specific runtime ID"),
+              Flag.optional,
+            ),
+          },
+        }),
+        Spec.make("run", {
+          description: "Execute a prompt on an agent runtime",
+          params: {
+            prompt: Argument.String("prompt").pipe(Argument.withDescription("Prompt to execute")),
+            runtimeID: Flag.String("runtime").pipe(
+              Flag.withDescription("Target runtime ID"),
+              Flag.optional,
+            ),
+            agentID: Flag.String("agent").pipe(
+              Flag.withDescription("Target agent ID"),
+              Flag.optional,
+            ),
+            sessionID: Flag.String("session").pipe(
+              Flag.withDescription("Session ID to run against"),
+              Flag.optional,
+            ),
+          },
+        }),
       ],
     }),
     Spec.make("service", {

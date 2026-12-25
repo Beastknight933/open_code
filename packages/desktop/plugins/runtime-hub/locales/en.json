@@ -1,0 +1,10 @@
+{
+  "title": "Agent Runtimes",
+  "description": "Manage Zevrik Native and DeepSeek Harness (Cordis) runtimes, agents, orchestration, and security audit logs.",
+  "command.open": "Open Agent Runtimes",
+  "action.refresh": "Refresh",
+  "action.select": "Set Default",
+  "tab.runtimes": "Runtimes",
+  "tab.agents": "Agents",
+  "tab.audit": "Security Audit"
+}

@@ -269,6 +269,20 @@ impl Client {
         ()
     );
     endpoint!(
+        " `GET /api/experimental/runtime` (`runtime.list`)",
+        experimental_runtime_list,
+        experimental_runtime_list_call,
+        json,
+        ExperimentalRuntimeListOutput
+    );
+    endpoint!(" `GET /api/experimental/runtime/status` (`runtime.status`)", experimental_runtime_status, experimental_runtime_status_call, data, ExperimentalRuntimeStatusOutput, input: ExperimentalRuntimeStatusInput);
+    endpoint!(" `POST /api/experimental/runtime/select` (`runtime.select`)", experimental_runtime_select, experimental_runtime_select_call, json, ExperimentalRuntimeSelectOutput, input: ExperimentalRuntimeSelectInput);
+    endpoint!(" `GET /api/experimental/runtime/agents` (`runtime.agents`)", experimental_runtime_agents, experimental_runtime_agents_call, data, ExperimentalRuntimeAgentsOutput, input: ExperimentalRuntimeAgentsInput);
+    endpoint!(" `POST /api/experimental/runtime/run` (`runtime.run`)", experimental_runtime_run, experimental_runtime_run_call, json, ExperimentalRuntimeRunOutput, input: ExperimentalRuntimeRunInput);
+    endpoint!(" `POST /api/experimental/runtime/orchestrate` (`runtime.orchestrate`)", experimental_runtime_orchestrate, experimental_runtime_orchestrate_call, json, ExperimentalRuntimeOrchestrateOutput, input: ExperimentalRuntimeOrchestrateInput);
+    endpoint!(" `GET /api/experimental/runtime/audit` (`runtime.audit`)", experimental_runtime_audit, experimental_runtime_audit_call, data, ExperimentalRuntimeAuditOutput, input: ExperimentalRuntimeAuditInput);
+    endpoint!(" `GET /api/experimental/runtime/session/:sessionID` (`runtime.sessionInspect`)", experimental_runtime_session_inspect, experimental_runtime_session_inspect_call, json, ExperimentalRuntimeSessionInspectOutput, input: ExperimentalRuntimeSessionInspectInput);
+    endpoint!(
         " `POST /api/experimental/location/scratch` (`location.scratch`)",
         experimental_location_scratch,
         experimental_location_scratch_call,

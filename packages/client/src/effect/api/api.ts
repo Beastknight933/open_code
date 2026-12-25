@@ -2305,7 +2305,15 @@ export type ExtensionListOutput = ReadonlyArray<{
   readonly name: string
   readonly version: string
   readonly category: "skill" | "mcp" | "rule" | "plugin"
-  readonly originPlatform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+  readonly originPlatform:
+    | "opencode"
+    | "claude"
+    | "codex"
+    | "antigravity"
+    | "cursor"
+    | "deepseek-harness"
+    | "cordis"
+    | "custom"
   readonly source: {
     readonly type: "git" | "local" | "archive" | "builtin"
     readonly location: string
@@ -2334,7 +2342,7 @@ export type ExtensionListOutput = ReadonlyArray<{
     | "incompatible"
     | "quarantined"
   readonly enabled: boolean
-  readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed") | undefined
+  readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed" | "runtime-host") | undefined
   readonly packageId?: string | undefined
   readonly entrypoints?: ReadonlyArray<string> | undefined
   readonly dependencies?: ReadonlyArray<string> | undefined
@@ -2364,6 +2372,26 @@ export type ExtensionListOutput = ReadonlyArray<{
         readonly timestamp: number
       }
     | undefined
+  readonly schemaVersion?: 1 | 2 | undefined
+  readonly targetRuntime?: string | undefined
+  readonly runtimeRequirements?:
+    | {
+        readonly runtimeID: string
+        readonly minVersion?: string | undefined
+        readonly nodeRange?: string | undefined
+        readonly pinnedCommit?: string | undefined
+        readonly hostCapabilities?: ReadonlyArray<string> | undefined
+      }
+    | undefined
+  readonly cordisMetadata?:
+    | {
+        readonly inject?: ReadonlyArray<string> | undefined
+        readonly provides?: ReadonlyArray<string> | undefined
+        readonly bundlePatch?: string | undefined
+        readonly pluginKind?: "plugin" | "bundle" | "profile" | undefined
+      }
+    | undefined
+  readonly unsupportedFeatures?: ReadonlyArray<string> | undefined
   readonly metadata: { readonly [x: string]: unknown }
   readonly error?: string | undefined
 }>
@@ -2382,14 +2410,30 @@ export type ExtensionInspectOutput = {
     readonly ref?: string | undefined
     readonly checksum?: string | undefined
   }
-  readonly primaryPlatform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+  readonly primaryPlatform:
+    | "opencode"
+    | "claude"
+    | "codex"
+    | "antigravity"
+    | "cursor"
+    | "deepseek-harness"
+    | "cordis"
+    | "custom"
   readonly manifest?: { readonly [x: string]: unknown } | undefined
   readonly components: ReadonlyArray<{
     readonly id: string
     readonly name: string
     readonly version: string
     readonly category: "skill" | "mcp" | "rule" | "plugin"
-    readonly originPlatform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+    readonly originPlatform:
+      | "opencode"
+      | "claude"
+      | "codex"
+      | "antigravity"
+      | "cursor"
+      | "deepseek-harness"
+      | "cordis"
+      | "custom"
     readonly source: {
       readonly type: "git" | "local" | "archive" | "builtin"
       readonly location: string
@@ -2418,7 +2462,7 @@ export type ExtensionInspectOutput = {
       | "incompatible"
       | "quarantined"
     readonly enabled: boolean
-    readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed") | undefined
+    readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed" | "runtime-host") | undefined
     readonly packageId?: string | undefined
     readonly entrypoints?: ReadonlyArray<string> | undefined
     readonly dependencies?: ReadonlyArray<string> | undefined
@@ -2448,6 +2492,26 @@ export type ExtensionInspectOutput = {
           readonly timestamp: number
         }
       | undefined
+    readonly schemaVersion?: 1 | 2 | undefined
+    readonly targetRuntime?: string | undefined
+    readonly runtimeRequirements?:
+      | {
+          readonly runtimeID: string
+          readonly minVersion?: string | undefined
+          readonly nodeRange?: string | undefined
+          readonly pinnedCommit?: string | undefined
+          readonly hostCapabilities?: ReadonlyArray<string> | undefined
+        }
+      | undefined
+    readonly cordisMetadata?:
+      | {
+          readonly inject?: ReadonlyArray<string> | undefined
+          readonly provides?: ReadonlyArray<string> | undefined
+          readonly bundlePatch?: string | undefined
+          readonly pluginKind?: "plugin" | "bundle" | "profile" | undefined
+        }
+      | undefined
+    readonly unsupportedFeatures?: ReadonlyArray<string> | undefined
     readonly metadata: { readonly [x: string]: unknown }
     readonly error?: string | undefined
   }>
@@ -2475,7 +2539,15 @@ export type ExtensionProposeAdapterInput = {
     readonly name: string
     readonly version: string
     readonly category: "skill" | "mcp" | "rule" | "plugin"
-    readonly originPlatform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+    readonly originPlatform:
+      | "opencode"
+      | "claude"
+      | "codex"
+      | "antigravity"
+      | "cursor"
+      | "deepseek-harness"
+      | "cordis"
+      | "custom"
     readonly source: {
       readonly type: "git" | "local" | "archive" | "builtin"
       readonly location: string
@@ -2504,7 +2576,7 @@ export type ExtensionProposeAdapterInput = {
       | "incompatible"
       | "quarantined"
     readonly enabled: boolean
-    readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed") | undefined
+    readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed" | "runtime-host") | undefined
     readonly packageId?: string | undefined
     readonly entrypoints?: ReadonlyArray<string> | undefined
     readonly dependencies?: ReadonlyArray<string> | undefined
@@ -2534,13 +2606,41 @@ export type ExtensionProposeAdapterInput = {
           readonly timestamp: number
         }
       | undefined
+    readonly schemaVersion?: 1 | 2 | undefined
+    readonly targetRuntime?: string | undefined
+    readonly runtimeRequirements?:
+      | {
+          readonly runtimeID: string
+          readonly minVersion?: string | undefined
+          readonly nodeRange?: string | undefined
+          readonly pinnedCommit?: string | undefined
+          readonly hostCapabilities?: ReadonlyArray<string> | undefined
+        }
+      | undefined
+    readonly cordisMetadata?:
+      | {
+          readonly inject?: ReadonlyArray<string> | undefined
+          readonly provides?: ReadonlyArray<string> | undefined
+          readonly bundlePatch?: string | undefined
+          readonly pluginKind?: "plugin" | "bundle" | "profile" | undefined
+        }
+      | undefined
+    readonly unsupportedFeatures?: ReadonlyArray<string> | undefined
     readonly metadata: { readonly [x: string]: unknown }
     readonly error?: string | undefined
   }
 }
 export type ExtensionProposeAdapterOutput = {
   readonly extensionId: string
-  readonly platform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+  readonly platform:
+    | "opencode"
+    | "claude"
+    | "codex"
+    | "antigravity"
+    | "cursor"
+    | "deepseek-harness"
+    | "cordis"
+    | "custom"
   readonly category: "skill" | "mcp" | "rule" | "plugin"
   readonly compatible: boolean
   readonly compatibilityScore: number
@@ -2576,7 +2676,15 @@ export type ExtensionInstallOutput = {
   readonly name: string
   readonly version: string
   readonly category: "skill" | "mcp" | "rule" | "plugin"
-  readonly originPlatform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+  readonly originPlatform:
+    | "opencode"
+    | "claude"
+    | "codex"
+    | "antigravity"
+    | "cursor"
+    | "deepseek-harness"
+    | "cordis"
+    | "custom"
   readonly source: {
     readonly type: "git" | "local" | "archive" | "builtin"
     readonly location: string
@@ -2605,7 +2713,7 @@ export type ExtensionInstallOutput = {
     | "incompatible"
     | "quarantined"
   readonly enabled: boolean
-  readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed") | undefined
+  readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed" | "runtime-host") | undefined
   readonly packageId?: string | undefined
   readonly entrypoints?: ReadonlyArray<string> | undefined
   readonly dependencies?: ReadonlyArray<string> | undefined
@@ -2635,6 +2743,26 @@ export type ExtensionInstallOutput = {
         readonly timestamp: number
       }
     | undefined
+  readonly schemaVersion?: 1 | 2 | undefined
+  readonly targetRuntime?: string | undefined
+  readonly runtimeRequirements?:
+    | {
+        readonly runtimeID: string
+        readonly minVersion?: string | undefined
+        readonly nodeRange?: string | undefined
+        readonly pinnedCommit?: string | undefined
+        readonly hostCapabilities?: ReadonlyArray<string> | undefined
+      }
+    | undefined
+  readonly cordisMetadata?:
+    | {
+        readonly inject?: ReadonlyArray<string> | undefined
+        readonly provides?: ReadonlyArray<string> | undefined
+        readonly bundlePatch?: string | undefined
+        readonly pluginKind?: "plugin" | "bundle" | "profile" | undefined
+      }
+    | undefined
+  readonly unsupportedFeatures?: ReadonlyArray<string> | undefined
   readonly metadata: { readonly [x: string]: unknown }
   readonly error?: string | undefined
 }
@@ -2649,7 +2777,15 @@ export type ExtensionToggleOutput =
       readonly name: string
       readonly version: string
       readonly category: "skill" | "mcp" | "rule" | "plugin"
-      readonly originPlatform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+      readonly originPlatform:
+        | "opencode"
+        | "claude"
+        | "codex"
+        | "antigravity"
+        | "cursor"
+        | "deepseek-harness"
+        | "cordis"
+        | "custom"
       readonly source: {
         readonly type: "git" | "local" | "archive" | "builtin"
         readonly location: string
@@ -2678,7 +2814,7 @@ export type ExtensionToggleOutput =
         | "incompatible"
         | "quarantined"
       readonly enabled: boolean
-      readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed") | undefined
+      readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed" | "runtime-host") | undefined
       readonly packageId?: string | undefined
       readonly entrypoints?: ReadonlyArray<string> | undefined
       readonly dependencies?: ReadonlyArray<string> | undefined
@@ -2708,6 +2844,26 @@ export type ExtensionToggleOutput =
             readonly timestamp: number
           }
         | undefined
+      readonly schemaVersion?: 1 | 2 | undefined
+      readonly targetRuntime?: string | undefined
+      readonly runtimeRequirements?:
+        | {
+            readonly runtimeID: string
+            readonly minVersion?: string | undefined
+            readonly nodeRange?: string | undefined
+            readonly pinnedCommit?: string | undefined
+            readonly hostCapabilities?: ReadonlyArray<string> | undefined
+          }
+        | undefined
+      readonly cordisMetadata?:
+        | {
+            readonly inject?: ReadonlyArray<string> | undefined
+            readonly provides?: ReadonlyArray<string> | undefined
+            readonly bundlePatch?: string | undefined
+            readonly pluginKind?: "plugin" | "bundle" | "profile" | undefined
+          }
+        | undefined
+      readonly unsupportedFeatures?: ReadonlyArray<string> | undefined
       readonly metadata: { readonly [x: string]: unknown }
       readonly error?: string | undefined
     }
@@ -3708,6 +3864,318 @@ export type ExperimentalSpaceUnsubscribeOperation<E = never> = (
 export type ExperimentalSpaceResetOutput = void
 export type ExperimentalSpaceResetOperation<E = never> = () => Effect.Effect<ExperimentalSpaceResetOutput, E>
 
+export type ExperimentalRuntimeListOutput = {
+  readonly selected: string
+  readonly data: ReadonlyArray<{
+    readonly id: string
+    readonly name: string
+    readonly description: string
+    readonly version: string
+    readonly pinnedCommit?: string | undefined
+    readonly isDefault: boolean
+    readonly isSelected: boolean
+    readonly capabilities: {
+      readonly streaming: boolean
+      readonly toolCalling: boolean
+      readonly multiStep: boolean
+      readonly sessionRestore: boolean
+      readonly wireCancellation: boolean
+      readonly subagents: boolean
+      readonly cordisPlugins: boolean
+      readonly nativeSkills: boolean
+      readonly mcpServers: boolean
+      readonly approvalCallbacks: boolean
+      readonly userQuestions: boolean
+      readonly resourceAccounting: boolean
+      readonly sandboxEnforcement: "none" | "partial" | "full"
+      readonly notes?: ReadonlyArray<string> | undefined
+    }
+    readonly health: {
+      readonly runtimeID: string
+      readonly status: "ready" | "degraded" | "unavailable" | "stopped"
+      readonly initialized: boolean
+      readonly activeSessions: number
+      readonly message?: string | undefined
+      readonly diagnostics?: { readonly [x: string]: unknown } | undefined
+      readonly checkedAt: number
+    }
+    readonly usage: {
+      readonly inputTokens: number
+      readonly outputTokens: number
+      readonly cacheReadTokens: number
+      readonly cacheWriteTokens: number
+      readonly reasoningTokens: number
+      readonly requests: number
+      readonly toolCalls: number
+      readonly durationMs: number
+      readonly errors: number
+    }
+  }>
+}
+export type ExperimentalRuntimeListOperation<E = never> = () => Effect.Effect<ExperimentalRuntimeListOutput, E>
+
+export type ExperimentalRuntimeStatusInput = { readonly runtimeID?: string | undefined }
+export type ExperimentalRuntimeStatusOutput = ReadonlyArray<{
+  readonly runtimeID: string
+  readonly status: "ready" | "degraded" | "unavailable" | "stopped"
+  readonly initialized: boolean
+  readonly activeSessions: number
+  readonly message?: string | undefined
+  readonly diagnostics?: { readonly [x: string]: unknown } | undefined
+  readonly checkedAt: number
+}>
+export type ExperimentalRuntimeStatusOperation<E = never> = (
+  input?: ExperimentalRuntimeStatusInput,
+) => Effect.Effect<ExperimentalRuntimeStatusOutput, E>
+
+export type ExperimentalRuntimeSelectInput = { readonly runtimeID: string }
+export type ExperimentalRuntimeSelectOutput = {
+  readonly id: string
+  readonly name: string
+  readonly description: string
+  readonly version: string
+  readonly pinnedCommit?: string | undefined
+  readonly isDefault: boolean
+  readonly isSelected: boolean
+  readonly capabilities: {
+    readonly streaming: boolean
+    readonly toolCalling: boolean
+    readonly multiStep: boolean
+    readonly sessionRestore: boolean
+    readonly wireCancellation: boolean
+    readonly subagents: boolean
+    readonly cordisPlugins: boolean
+    readonly nativeSkills: boolean
+    readonly mcpServers: boolean
+    readonly approvalCallbacks: boolean
+    readonly userQuestions: boolean
+    readonly resourceAccounting: boolean
+    readonly sandboxEnforcement: "none" | "partial" | "full"
+    readonly notes?: ReadonlyArray<string> | undefined
+  }
+  readonly health: {
+    readonly runtimeID: string
+    readonly status: "ready" | "degraded" | "unavailable" | "stopped"
+    readonly initialized: boolean
+    readonly activeSessions: number
+    readonly message?: string | undefined
+    readonly diagnostics?: { readonly [x: string]: unknown } | undefined
+    readonly checkedAt: number
+  }
+  readonly usage: {
+    readonly inputTokens: number
+    readonly outputTokens: number
+    readonly cacheReadTokens: number
+    readonly cacheWriteTokens: number
+    readonly reasoningTokens: number
+    readonly requests: number
+    readonly toolCalls: number
+    readonly durationMs: number
+    readonly errors: number
+  }
+}
+export type ExperimentalRuntimeSelectOperation<E = never> = (
+  input: ExperimentalRuntimeSelectInput,
+) => Effect.Effect<ExperimentalRuntimeSelectOutput, E>
+
+export type ExperimentalRuntimeAgentsInput = { readonly runtimeID?: string | undefined }
+export type ExperimentalRuntimeAgentsOutput = ReadonlyArray<{
+  readonly id: string
+  readonly name: string
+  readonly description?: string | undefined
+  readonly runtimeID: string
+  readonly mode: "primary" | "subagent" | "all"
+  readonly source: "native" | "deepseek-cordis" | "plugin"
+}>
+export type ExperimentalRuntimeAgentsOperation<E = never> = (
+  input?: ExperimentalRuntimeAgentsInput,
+) => Effect.Effect<ExperimentalRuntimeAgentsOutput, E>
+
+export type ExperimentalRuntimeRunInput = {
+  readonly sessionID?: string | undefined
+  readonly runtimeID?: string | undefined
+  readonly prompt: string
+  readonly cwd: string
+  readonly agentID?: string | undefined
+  readonly providerID?: string | undefined
+  readonly modelID?: string | undefined
+  readonly allowRuntimeSwitch?: boolean | undefined
+  readonly delegatedPermissions?: Permission.Ruleset | undefined
+}
+export type ExperimentalRuntimeRunOutput = {
+  readonly sessionID: string
+  readonly externalSessionID?: string | undefined
+  readonly runtimeID: string
+  readonly status: "completed" | "failed" | "cancelled" | "queued"
+  readonly output: string
+  readonly error?: string | undefined
+  readonly events: ReadonlyArray<{
+    readonly id: string
+    readonly runtimeID: string
+    readonly sessionID: string
+    readonly externalSessionID?: string | undefined
+    readonly agentID?: string | undefined
+    readonly taskID?: string | undefined
+    readonly timestamp: number
+    readonly kind:
+      | "runtime.initialized"
+      | "runtime.shutdown"
+      | "runtime.error"
+      | "session.created"
+      | "session.restored"
+      | "session.status"
+      | "execution.started"
+      | "execution.completed"
+      | "execution.failed"
+      | "execution.cancelled"
+      | "message.delta"
+      | "message.completed"
+      | "tool.called"
+      | "tool.completed"
+      | "approval.requested"
+      | "approval.decided"
+      | "subagent.started"
+      | "subagent.finished"
+      | "raw"
+    readonly summary?: string | undefined
+    readonly rawEvent?: unknown | undefined
+  }>
+  readonly usage: {
+    readonly inputTokens: number
+    readonly outputTokens: number
+    readonly cacheReadTokens: number
+    readonly cacheWriteTokens: number
+    readonly reasoningTokens: number
+    readonly requests: number
+    readonly toolCalls: number
+    readonly durationMs: number
+    readonly errors: number
+  }
+}
+export type ExperimentalRuntimeRunOperation<E = never> = (
+  input: ExperimentalRuntimeRunInput,
+) => Effect.Effect<ExperimentalRuntimeRunOutput, E>
+
+export type ExperimentalRuntimeOrchestrateInput = {
+  readonly graphID?: string | undefined
+  readonly projectDir: string
+  readonly tasks: ReadonlyArray<{
+    readonly id: string
+    readonly title: string
+    readonly description: string
+    readonly prompt: string
+    readonly agentID?: string | undefined
+    readonly runtimeID?: string | undefined
+    readonly providerID?: string | undefined
+    readonly modelID?: string | undefined
+    readonly blockedBy?: ReadonlyArray<string> | undefined
+    readonly writeScopes?: ReadonlyArray<string> | undefined
+    readonly requiresApproval?: boolean | undefined
+    readonly maxAttempts?: number | undefined
+    readonly delegatedPermissions?: Permission.Ruleset | undefined
+    readonly parentTaskID?: string | undefined
+  }>
+  readonly maxConcurrency?: number | undefined
+  readonly defaultRuntimeID?: string | undefined
+}
+export type ExperimentalRuntimeOrchestrateOutput = {
+  readonly graphID: string
+  readonly status: "completed" | "partial" | "failed" | "cancelled"
+  readonly tasks: ReadonlyArray<{
+    readonly id: string
+    readonly title: string
+    readonly status:
+      | "pending"
+      | "ready"
+      | "awaiting_approval"
+      | "running"
+      | "completed"
+      | "failed"
+      | "cancelled"
+      | "skipped"
+      | "blocked"
+    readonly revision: number
+    readonly attempt: number
+    readonly runtimeID: string
+    readonly agentID?: string | undefined
+    readonly sessionID?: string | undefined
+    readonly blockedBy: ReadonlyArray<string>
+    readonly writeScopes: ReadonlyArray<string>
+    readonly writeScopeWarnings: ReadonlyArray<string>
+    readonly output?: string | undefined
+    readonly error?: string | undefined
+    readonly startedAt?: number | undefined
+    readonly completedAt?: number | undefined
+  }>
+  readonly events: ReadonlyArray<{
+    readonly timestamp: number
+    readonly type:
+      | "graph.started"
+      | "graph.completed"
+      | "graph.cancelled"
+      | "task.ready"
+      | "task.awaiting_approval"
+      | "task.started"
+      | "task.retry"
+      | "task.completed"
+      | "task.failed"
+      | "task.cancelled"
+      | "task.skipped"
+      | "task.blocked"
+      | "scope.conflict_serialized"
+    readonly taskID?: string | undefined
+    readonly runtimeID?: string | undefined
+    readonly detail?: string | undefined
+  }>
+  readonly startedAt: number
+  readonly completedAt: number
+  readonly summary: string
+}
+export type ExperimentalRuntimeOrchestrateOperation<E = never> = (
+  input: ExperimentalRuntimeOrchestrateInput,
+) => Effect.Effect<ExperimentalRuntimeOrchestrateOutput, E>
+
+export type ExperimentalRuntimeAuditInput = { readonly limit?: number | undefined }
+export type ExperimentalRuntimeAuditOutput = ReadonlyArray<{
+  readonly id: string
+  readonly timestamp: number
+  readonly runtimeID: string
+  readonly sessionID: string
+  readonly agentID?: string | undefined
+  readonly taskID?: string | undefined
+  readonly action: string
+  readonly resource: string
+  readonly decision: "allow" | "deny" | "ask"
+  readonly reason?: string | undefined
+  readonly guardID?: string | undefined
+  readonly source: "policy" | "guard" | "approval" | "boundary" | "delegation"
+}>
+export type ExperimentalRuntimeAuditOperation<E = never> = (
+  input?: ExperimentalRuntimeAuditInput,
+) => Effect.Effect<ExperimentalRuntimeAuditOutput, E>
+
+export type ExperimentalRuntimeSessionInspectInput = { readonly sessionID: string }
+export type ExperimentalRuntimeSessionInspectOutput = {
+  readonly sessionID: string
+  readonly binding?:
+    | {
+        readonly runtimeID: string
+        readonly externalSessionID?: string | undefined
+        readonly pinnedCommit?: string | undefined
+        readonly switchedFrom?: string | undefined
+        readonly boundAt: number
+      }
+    | undefined
+  readonly status: "idle" | "running" | "unknown"
+  readonly title?: string | undefined
+  readonly projectID?: string | undefined
+  readonly agent?: string | undefined
+  readonly messageCount: number
+}
+export type ExperimentalRuntimeSessionInspectOperation<E = never> = (
+  input: ExperimentalRuntimeSessionInspectInput,
+) => Effect.Effect<ExperimentalRuntimeSessionInspectOutput, E>
+
 export type ExperimentalLocationScratchOutput = Location.PublicRef
 export type ExperimentalLocationScratchOperation<E = never> = () => Effect.Effect<ExperimentalLocationScratchOutput, E>
 
@@ -3786,6 +4254,16 @@ export interface ExperimentalApi<E = never> {
     readonly subscribe: ExperimentalSpaceSubscribeOperation<E>
     readonly unsubscribe: ExperimentalSpaceUnsubscribeOperation<E>
     readonly reset: ExperimentalSpaceResetOperation<E>
+  }
+  readonly runtime: {
+    readonly list: ExperimentalRuntimeListOperation<E>
+    readonly status: ExperimentalRuntimeStatusOperation<E>
+    readonly select: ExperimentalRuntimeSelectOperation<E>
+    readonly agents: ExperimentalRuntimeAgentsOperation<E>
+    readonly run: ExperimentalRuntimeRunOperation<E>
+    readonly orchestrate: ExperimentalRuntimeOrchestrateOperation<E>
+    readonly audit: ExperimentalRuntimeAuditOperation<E>
+    readonly sessionInspect: ExperimentalRuntimeSessionInspectOperation<E>
   }
   readonly location: { readonly scratch: ExperimentalLocationScratchOperation<E> }
 }

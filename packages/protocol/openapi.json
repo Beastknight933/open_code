@@ -18814,6 +18814,458 @@
         "summary": "Reset revisions"
       }
     },
+    "/api/experimental/runtime": {
+      "get": {
+        "tags": ["experimental"],
+        "operationId": "experimental.runtime.list",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "selected": {
+                      "$ref": "#/components/schemas/AgentRuntime.ID"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgentRuntime.Info"
+                      }
+                    }
+                  },
+                  "required": ["selected", "data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Returns all registered agent runtimes (Zevrik native and DeepSeek Harness Cordis), their capabilities, health, and resource usage. Experimental: may change without compatibility guarantees.",
+        "summary": "List registered agent runtimes"
+      }
+    },
+    "/api/experimental/runtime/status": {
+      "get": {
+        "tags": ["experimental"],
+        "operationId": "experimental.runtime.status",
+        "parameters": [
+          {
+            "name": "runtimeID",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "required": false
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgentRuntime.Health"
+                      }
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Returns live health diagnostics for one or all registered runtimes. Experimental: may change without compatibility guarantees.",
+        "summary": "Inspect agent runtime health"
+      }
+    },
+    "/api/experimental/runtime/select": {
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.runtime.select",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "AgentRuntime.Info",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRuntime.Info"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Sets the default runtime for subsequent unified execution requests without silently mutating existing sessions. Experimental: may change without compatibility guarantees.",
+        "summary": "Select active default runtime",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "runtimeID": {
+                    "type": "string"
+                  }
+                },
+                "required": ["runtimeID"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/experimental/runtime/agents": {
+      "get": {
+        "tags": ["experimental"],
+        "operationId": "experimental.runtime.agents",
+        "parameters": [
+          {
+            "name": "runtimeID",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "required": false
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgentRuntime.AgentDescriptor"
+                      }
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Lists agents exposed by one or all registered runtimes. Experimental: may change without compatibility guarantees.",
+        "summary": "List agents across runtimes"
+      }
+    },
+    "/api/experimental/runtime/run": {
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.runtime.run",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "AgentRuntime.RunResult",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRuntime.RunResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Dispatches a prompt through the unified AgentRuntime boundary with session-switch guards and security attribution. Experimental: may change without compatibility guarantees.",
+        "summary": "Execute prompt on selected runtime",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRuntime.RunRequest"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/experimental/runtime/orchestrate": {
+      "post": {
+        "tags": ["experimental"],
+        "operationId": "experimental.runtime.orchestrate",
+        "parameters": [],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "AgentRuntime.OrchestrationResult",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRuntime.OrchestrationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Validates and runs a task DAG across one or more runtimes with write-scope conflict serialization and approval checkpoints. Experimental: may change without compatibility guarantees.",
+        "summary": "Run multi-runtime task graph orchestration",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRuntime.OrchestrationRequest"
+              }
+            }
+          },
+          "required": true
+        }
+      }
+    },
+    "/api/experimental/runtime/audit": {
+      "get": {
+        "tags": ["experimental"],
+        "operationId": "experimental.runtime.audit",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "required": false
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgentRuntime.AuditEntry"
+                      }
+                    }
+                  },
+                  "required": ["data"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Returns recent attributed policy, monotonic guard, and approval decisions across runtimes. Experimental: may change without compatibility guarantees.",
+        "summary": "List runtime security audit log"
+      }
+    },
+    "/api/experimental/runtime/session/{sessionID}": {
+      "get": {
+        "tags": ["experimental"],
+        "operationId": "experimental.runtime.sessionInspect",
+        "parameters": [
+          {
+            "name": "sessionID",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "AgentRuntime.SessionInspectResult",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRuntime.SessionInspectResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidRequestError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRequestErrorEncoded"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UnauthorizedError",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedErrorEncoded"
+                }
+              }
+            }
+          }
+        },
+        "description": "Returns canonical session metadata, runtime binding, status, and message count. Experimental: may change without compatibility guarantees.",
+        "summary": "Inspect session runtime binding"
+      }
+    },
     "/api/experimental/location/scratch": {
       "post": {
         "tags": ["experimental"],
@@ -21459,6 +21911,712 @@
         "required": ["_tag", "agentID", "message"],
         "additionalProperties": false
       },
+      "AgentRuntime.AgentDescriptor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "runtimeID": {
+            "$ref": "#/components/schemas/AgentRuntime.ID"
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["primary", "subagent", "all"]
+          },
+          "source": {
+            "type": "string",
+            "enum": ["native", "deepseek-cordis", "plugin"]
+          }
+        },
+        "required": ["id", "name", "runtimeID", "mode", "source"],
+        "additionalProperties": false
+      },
+      "AgentRuntime.AuditDecision": {
+        "type": "string",
+        "enum": ["allow", "deny", "ask"]
+      },
+      "AgentRuntime.AuditEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "number"
+          },
+          "runtimeID": {
+            "$ref": "#/components/schemas/AgentRuntime.ID"
+          },
+          "sessionID": {
+            "type": "string"
+          },
+          "agentID": {
+            "type": "string"
+          },
+          "taskID": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "resource": {
+            "type": "string"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/AgentRuntime.AuditDecision"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "guardID": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": ["policy", "guard", "approval", "boundary", "delegation"]
+          }
+        },
+        "required": ["id", "timestamp", "runtimeID", "sessionID", "action", "resource", "decision", "source"],
+        "additionalProperties": false
+      },
+      "AgentRuntime.Capabilities": {
+        "type": "object",
+        "properties": {
+          "streaming": {
+            "type": "boolean"
+          },
+          "toolCalling": {
+            "type": "boolean"
+          },
+          "multiStep": {
+            "type": "boolean"
+          },
+          "sessionRestore": {
+            "type": "boolean"
+          },
+          "wireCancellation": {
+            "type": "boolean"
+          },
+          "subagents": {
+            "type": "boolean"
+          },
+          "cordisPlugins": {
+            "type": "boolean"
+          },
+          "nativeSkills": {
+            "type": "boolean"
+          },
+          "mcpServers": {
+            "type": "boolean"
+          },
+          "approvalCallbacks": {
+            "type": "boolean"
+          },
+          "userQuestions": {
+            "type": "boolean"
+          },
+          "resourceAccounting": {
+            "type": "boolean"
+          },
+          "sandboxEnforcement": {
+            "$ref": "#/components/schemas/AgentRuntime.SandboxEnforcement"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "streaming",
+          "toolCalling",
+          "multiStep",
+          "sessionRestore",
+          "wireCancellation",
+          "subagents",
+          "cordisPlugins",
+          "nativeSkills",
+          "mcpServers",
+          "approvalCallbacks",
+          "userQuestions",
+          "resourceAccounting",
+          "sandboxEnforcement"
+        ],
+        "additionalProperties": false
+      },
+      "AgentRuntime.EventEnvelope": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "runtimeID": {
+            "$ref": "#/components/schemas/AgentRuntime.ID"
+          },
+          "sessionID": {
+            "type": "string"
+          },
+          "externalSessionID": {
+            "type": "string"
+          },
+          "agentID": {
+            "type": "string"
+          },
+          "taskID": {
+            "type": "string"
+          },
+          "timestamp": {
+            "type": "number"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/AgentRuntime.EventKind"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "rawEvent": {}
+        },
+        "required": ["id", "runtimeID", "sessionID", "timestamp", "kind"],
+        "additionalProperties": false
+      },
+      "AgentRuntime.EventKind": {
+        "type": "string",
+        "enum": [
+          "runtime.initialized",
+          "runtime.shutdown",
+          "runtime.error",
+          "session.created",
+          "session.restored",
+          "session.status",
+          "execution.started",
+          "execution.completed",
+          "execution.failed",
+          "execution.cancelled",
+          "message.delta",
+          "message.completed",
+          "tool.called",
+          "tool.completed",
+          "approval.requested",
+          "approval.decided",
+          "subagent.started",
+          "subagent.finished",
+          "raw"
+        ]
+      },
+      "AgentRuntime.Health": {
+        "type": "object",
+        "properties": {
+          "runtimeID": {
+            "$ref": "#/components/schemas/AgentRuntime.ID"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AgentRuntime.HealthStatus"
+          },
+          "initialized": {
+            "type": "boolean"
+          },
+          "activeSessions": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "message": {
+            "type": "string"
+          },
+          "diagnostics": {
+            "type": "object"
+          },
+          "checkedAt": {
+            "type": "number"
+          }
+        },
+        "required": ["runtimeID", "status", "initialized", "activeSessions", "checkedAt"],
+        "additionalProperties": false
+      },
+      "AgentRuntime.HealthStatus": {
+        "type": "string",
+        "enum": ["ready", "degraded", "unavailable", "stopped"]
+      },
+      "AgentRuntime.ID": {
+        "type": "string",
+        "description": "Stable identifier of an agent runtime hosted by Zevrik."
+      },
+      "AgentRuntime.Info": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/AgentRuntime.ID"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "pinnedCommit": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "isSelected": {
+            "type": "boolean"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/AgentRuntime.Capabilities"
+          },
+          "health": {
+            "$ref": "#/components/schemas/AgentRuntime.Health"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/AgentRuntime.ResourceUsage"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "version",
+          "isDefault",
+          "isSelected",
+          "capabilities",
+          "health",
+          "usage"
+        ],
+        "additionalProperties": false
+      },
+      "AgentRuntime.OrchestrationEvent": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "number"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "graph.started",
+              "graph.completed",
+              "graph.cancelled",
+              "task.ready",
+              "task.awaiting_approval",
+              "task.started",
+              "task.retry",
+              "task.completed",
+              "task.failed",
+              "task.cancelled",
+              "task.skipped",
+              "task.blocked",
+              "scope.conflict_serialized"
+            ]
+          },
+          "taskID": {
+            "type": "string"
+          },
+          "runtimeID": {
+            "$ref": "#/components/schemas/AgentRuntime.ID"
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": ["timestamp", "type"],
+        "additionalProperties": false
+      },
+      "AgentRuntime.OrchestrationRequest": {
+        "type": "object",
+        "properties": {
+          "graphID": {
+            "type": "string"
+          },
+          "projectDir": {
+            "type": "string"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentRuntime.OrchestrationTaskSpec"
+            }
+          },
+          "maxConcurrency": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "defaultRuntimeID": {
+            "$ref": "#/components/schemas/AgentRuntime.ID"
+          }
+        },
+        "required": ["projectDir", "tasks"],
+        "additionalProperties": false
+      },
+      "AgentRuntime.OrchestrationResult": {
+        "type": "object",
+        "properties": {
+          "graphID": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["completed", "partial", "failed", "cancelled"]
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentRuntime.OrchestrationTaskState"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentRuntime.OrchestrationEvent"
+            }
+          },
+          "startedAt": {
+            "type": "number"
+          },
+          "completedAt": {
+            "type": "number"
+          },
+          "summary": {
+            "type": "string"
+          }
+        },
+        "required": ["graphID", "status", "tasks", "events", "startedAt", "completedAt", "summary"],
+        "additionalProperties": false
+      },
+      "AgentRuntime.OrchestrationTaskSpec": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "agentID": {
+            "type": "string"
+          },
+          "runtimeID": {
+            "$ref": "#/components/schemas/AgentRuntime.ID"
+          },
+          "providerID": {
+            "type": "string"
+          },
+          "modelID": {
+            "type": "string"
+          },
+          "blockedBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "writeScopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "requiresApproval": {
+            "type": "boolean"
+          },
+          "maxAttempts": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "delegatedPermissions": {
+            "$ref": "#/components/schemas/Permission.Ruleset"
+          },
+          "parentTaskID": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "title", "description", "prompt"],
+        "additionalProperties": false
+      },
+      "AgentRuntime.OrchestrationTaskState": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AgentRuntime.TaskStatus"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "runtimeID": {
+            "$ref": "#/components/schemas/AgentRuntime.ID"
+          },
+          "agentID": {
+            "type": "string"
+          },
+          "sessionID": {
+            "type": "string"
+          },
+          "blockedBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "writeScopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "writeScopeWarnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "output": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "number"
+          },
+          "completedAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "revision",
+          "attempt",
+          "runtimeID",
+          "blockedBy",
+          "writeScopes",
+          "writeScopeWarnings"
+        ],
+        "additionalProperties": false
+      },
+      "AgentRuntime.ResourceUsage": {
+        "type": "object",
+        "properties": {
+          "inputTokens": {
+            "type": "number"
+          },
+          "outputTokens": {
+            "type": "number"
+          },
+          "cacheReadTokens": {
+            "type": "number"
+          },
+          "cacheWriteTokens": {
+            "type": "number"
+          },
+          "reasoningTokens": {
+            "type": "number"
+          },
+          "requests": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "toolCalls": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "durationMs": {
+            "type": "number"
+          },
+          "errors": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "inputTokens",
+          "outputTokens",
+          "cacheReadTokens",
+          "cacheWriteTokens",
+          "reasoningTokens",
+          "requests",
+          "toolCalls",
+          "durationMs",
+          "errors"
+        ],
+        "additionalProperties": false
+      },
+      "AgentRuntime.RunRequest": {
+        "type": "object",
+        "properties": {
+          "sessionID": {
+            "type": "string"
+          },
+          "runtimeID": {
+            "$ref": "#/components/schemas/AgentRuntime.ID"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "cwd": {
+            "type": "string"
+          },
+          "agentID": {
+            "type": "string"
+          },
+          "providerID": {
+            "type": "string"
+          },
+          "modelID": {
+            "type": "string"
+          },
+          "allowRuntimeSwitch": {
+            "type": "boolean"
+          },
+          "delegatedPermissions": {
+            "$ref": "#/components/schemas/Permission.Ruleset"
+          }
+        },
+        "required": ["prompt", "cwd"],
+        "additionalProperties": false
+      },
+      "AgentRuntime.RunResult": {
+        "type": "object",
+        "properties": {
+          "sessionID": {
+            "type": "string"
+          },
+          "externalSessionID": {
+            "type": "string"
+          },
+          "runtimeID": {
+            "$ref": "#/components/schemas/AgentRuntime.ID"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["completed", "failed", "cancelled", "queued"]
+          },
+          "output": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentRuntime.EventEnvelope"
+            }
+          },
+          "usage": {
+            "$ref": "#/components/schemas/AgentRuntime.ResourceUsage"
+          }
+        },
+        "required": ["sessionID", "runtimeID", "status", "output", "events", "usage"],
+        "additionalProperties": false
+      },
+      "AgentRuntime.SandboxEnforcement": {
+        "type": "string",
+        "enum": ["none", "partial", "full"]
+      },
+      "AgentRuntime.SessionBinding": {
+        "type": "object",
+        "properties": {
+          "runtimeID": {
+            "$ref": "#/components/schemas/AgentRuntime.ID"
+          },
+          "externalSessionID": {
+            "type": "string"
+          },
+          "pinnedCommit": {
+            "type": "string"
+          },
+          "switchedFrom": {
+            "$ref": "#/components/schemas/AgentRuntime.ID"
+          },
+          "boundAt": {
+            "type": "number"
+          }
+        },
+        "required": ["runtimeID", "boundAt"],
+        "additionalProperties": false
+      },
+      "AgentRuntime.SessionInspectResult": {
+        "type": "object",
+        "properties": {
+          "sessionID": {
+            "type": "string"
+          },
+          "binding": {
+            "$ref": "#/components/schemas/AgentRuntime.SessionBinding"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["idle", "running", "unknown"]
+          },
+          "title": {
+            "type": "string"
+          },
+          "projectID": {
+            "type": "string"
+          },
+          "agent": {
+            "type": "string"
+          },
+          "messageCount": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": ["sessionID", "status", "messageCount"],
+        "additionalProperties": false
+      },
+      "AgentRuntime.TaskStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "ready",
+          "awaiting_approval",
+          "running",
+          "completed",
+          "failed",
+          "cancelled",
+          "skipped",
+          "blocked"
+        ]
+      },
       "Artifact.Capability": {
         "type": "string",
         "enum": ["static", "spa", "server-code", "sqlite", "kv", "blob", "cron", "durable-objects"]
@@ -23311,6 +24469,9 @@
               "sidebar_multi_select": {
                 "type": "boolean"
               },
+              "multi_runtime": {
+                "type": "boolean"
+              },
               "video_generate": {
                 "anyOf": [
                   {
@@ -24443,6 +25604,25 @@
           "security": {
             "$ref": "#/components/schemas/Extension.SecurityReport"
           },
+          "schemaVersion": {
+            "type": "number",
+            "enum": [1, 2]
+          },
+          "targetRuntime": {
+            "type": "string"
+          },
+          "runtimeRequirements": {
+            "$ref": "#/components/schemas/Extension.RuntimeRequirements"
+          },
+          "cordisMetadata": {
+            "$ref": "#/components/schemas/Extension.CordisMetadata"
+          },
+          "unsupportedFeatures": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "metadata": {
             "type": "object"
           },
@@ -24540,9 +25720,34 @@
         ],
         "additionalProperties": false
       },
+      "Extension.CordisMetadata": {
+        "type": "object",
+        "properties": {
+          "inject": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "provides": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "bundlePatch": {
+            "type": "string"
+          },
+          "pluginKind": {
+            "type": "string",
+            "enum": ["plugin", "bundle", "profile"]
+          }
+        },
+        "additionalProperties": false
+      },
       "Extension.ExecutionMode": {
         "type": "string",
-        "enum": ["native", "adapted", "shim", "sandboxed"]
+        "enum": ["native", "adapted", "shim", "sandboxed", "runtime-host"]
       },
       "Extension.InstallInput": {
         "type": "object",
@@ -24714,7 +25919,7 @@
       },
       "Extension.Platform": {
         "type": "string",
-        "enum": ["opencode", "claude", "codex", "antigravity", "cursor", "custom"],
+        "enum": ["opencode", "claude", "codex", "antigravity", "cursor", "deepseek-harness", "cordis", "custom"],
         "description": "Originating AI agent ecosystem or extension platform."
       },
       "Extension.RollbackRecord": {
@@ -24740,6 +25945,31 @@
           }
         },
         "required": ["id", "extensionId", "previousVersion", "targetVersion", "timestamp", "reason"],
+        "additionalProperties": false
+      },
+      "Extension.RuntimeRequirements": {
+        "type": "object",
+        "properties": {
+          "runtimeID": {
+            "type": "string"
+          },
+          "minVersion": {
+            "type": "string"
+          },
+          "nodeRange": {
+            "type": "string"
+          },
+          "pinnedCommit": {
+            "type": "string"
+          },
+          "hostCapabilities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["runtimeID"],
         "additionalProperties": false
       },
       "Extension.Scope": {

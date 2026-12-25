@@ -381,7 +381,15 @@ export type ProjectWorkspaceAttachmentCategory = "source" | "document" | "data" 
 
 export type ExtensionCategory = "skill" | "mcp" | "rule" | "plugin"
 
-export type ExtensionPlatform = "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+export type ExtensionPlatform =
+  | "opencode"
+  | "claude"
+  | "codex"
+  | "antigravity"
+  | "cursor"
+  | "deepseek-harness"
+  | "cordis"
+  | "custom"
 
 export type ExtensionSourceType = "git" | "local" | "archive" | "builtin"
 
@@ -404,7 +412,7 @@ export type ExtensionStatus =
   | "incompatible"
   | "quarantined"
 
-export type ExtensionExecutionMode = "native" | "adapted" | "shim" | "sandboxed"
+export type ExtensionExecutionMode = "native" | "adapted" | "shim" | "sandboxed" | "runtime-host"
 
 export type ExtensionMcpToolDescriptor = { name: string; description?: string; parameters?: { [x: string]: JsonValue } }
 
@@ -414,6 +422,21 @@ export type ExtensionSecurityFinding = {
   message: string
   file?: string
   line?: number
+}
+
+export type ExtensionRuntimeRequirements = {
+  runtimeID: string
+  minVersion?: string
+  nodeRange?: string
+  pinnedCommit?: string
+  hostCapabilities?: Array<string>
+}
+
+export type ExtensionCordisMetadata = {
+  inject?: Array<string>
+  provides?: Array<string>
+  bundlePatch?: string
+  pluginKind?: "plugin" | "bundle" | "profile"
 }
 
 export type ExtensionMappableCapability = { capability: string; targetApi: string; adapterStrategy: string }
@@ -546,6 +569,58 @@ export type PushRegistered = { publicKey: string }
 export type SpaceCursor = string
 
 export type SpaceEpoch = string
+
+export type AgentRuntimeID = string
+
+export type AgentRuntimeSandboxEnforcement = "none" | "partial" | "full"
+
+export type AgentRuntimeHealthStatus = "ready" | "degraded" | "unavailable" | "stopped"
+
+export type AgentRuntimeResourceUsage = {
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheWriteTokens: number
+  reasoningTokens: number
+  requests: number
+  toolCalls: number
+  durationMs: number
+  errors: number
+}
+
+export type AgentRuntimeEventKind =
+  | "runtime.initialized"
+  | "runtime.shutdown"
+  | "runtime.error"
+  | "session.created"
+  | "session.restored"
+  | "session.status"
+  | "execution.started"
+  | "execution.completed"
+  | "execution.failed"
+  | "execution.cancelled"
+  | "message.delta"
+  | "message.completed"
+  | "tool.called"
+  | "tool.completed"
+  | "approval.requested"
+  | "approval.decided"
+  | "subagent.started"
+  | "subagent.finished"
+  | "raw"
+
+export type AgentRuntimeTaskStatus =
+  | "pending"
+  | "ready"
+  | "awaiting_approval"
+  | "running"
+  | "completed"
+  | "failed"
+  | "cancelled"
+  | "skipped"
+  | "blocked"
+
+export type AgentRuntimeAuditDecision = "allow" | "deny" | "ask"
 
 export type ReferenceGitSource = { type: "git"; repository: string; branch?: string }
 
@@ -1487,6 +1562,117 @@ export type MachineUpdateResult = {
 export type PushDeviceSettings = { default: PushLevel }
 
 export type PushBell = { level: PushLevel; until?: number }
+
+export type AgentRuntimeAgentDescriptor = {
+  id: string
+  name: string
+  description?: string
+  runtimeID: AgentRuntimeID
+  mode: "primary" | "subagent" | "all"
+  source: "native" | "deepseek-cordis" | "plugin"
+}
+
+export type AgentRuntimeOrchestrationEvent = {
+  timestamp: number
+  type:
+    | "graph.started"
+    | "graph.completed"
+    | "graph.cancelled"
+    | "task.ready"
+    | "task.awaiting_approval"
+    | "task.started"
+    | "task.retry"
+    | "task.completed"
+    | "task.failed"
+    | "task.cancelled"
+    | "task.skipped"
+    | "task.blocked"
+    | "scope.conflict_serialized"
+  taskID?: string
+  runtimeID?: AgentRuntimeID
+  detail?: string
+}
+
+export type AgentRuntimeSessionBinding = {
+  runtimeID: AgentRuntimeID
+  externalSessionID?: string
+  pinnedCommit?: string
+  switchedFrom?: AgentRuntimeID
+  boundAt: number
+}
+
+export type AgentRuntimeCapabilities = {
+  streaming: boolean
+  toolCalling: boolean
+  multiStep: boolean
+  sessionRestore: boolean
+  wireCancellation: boolean
+  subagents: boolean
+  cordisPlugins: boolean
+  nativeSkills: boolean
+  mcpServers: boolean
+  approvalCallbacks: boolean
+  userQuestions: boolean
+  resourceAccounting: boolean
+  sandboxEnforcement: AgentRuntimeSandboxEnforcement
+  notes?: Array<string>
+}
+
+export type AgentRuntimeHealth = {
+  runtimeID: AgentRuntimeID
+  status: AgentRuntimeHealthStatus
+  initialized: boolean
+  activeSessions: number
+  message?: string
+  diagnostics?: { [x: string]: JsonValue }
+  checkedAt: number
+}
+
+export type AgentRuntimeEventEnvelope = {
+  id: string
+  runtimeID: AgentRuntimeID
+  sessionID: string
+  externalSessionID?: string
+  agentID?: string
+  taskID?: string
+  timestamp: number
+  kind: AgentRuntimeEventKind
+  summary?: string
+  rawEvent: JsonValue
+}
+
+export type AgentRuntimeOrchestrationTaskState = {
+  id: string
+  title: string
+  status: AgentRuntimeTaskStatus
+  revision: number
+  attempt: number
+  runtimeID: AgentRuntimeID
+  agentID?: string
+  sessionID?: string
+  blockedBy: Array<string>
+  writeScopes: Array<string>
+  writeScopeWarnings: Array<string>
+  output?: string
+  error?: string
+  startedAt?: number
+  completedAt?: number
+}
+
+export type AgentRuntimeAuditEntry = {
+  id: string
+  timestamp: number
+  runtimeID: AgentRuntimeID
+  sessionID: string
+  agentID?: string
+  taskID?: string
+  action: string
+  resource: string
+  decision: AgentRuntimeAuditDecision
+  reason?: string
+  guardID?: string
+  source: "policy" | "guard" | "approval" | "boundary" | "delegation"
+}
 
 export type VcsInfo = { provider?: string; branch: VcsBranch }
 
@@ -2863,6 +3049,11 @@ export type ExtensionCIR = {
   adapterVersion?: string
   tools?: Array<ExtensionMcpToolDescriptor>
   security?: ExtensionSecurityReport
+  schemaVersion?: 1 | 2
+  targetRuntime?: string
+  runtimeRequirements?: ExtensionRuntimeRequirements
+  cordisMetadata?: ExtensionCordisMetadata
+  unsupportedFeatures?: Array<string>
   metadata: { [x: string]: JsonValue }
   error?: string
 }
@@ -2974,6 +3165,50 @@ export type PushDevice = {
   paused: boolean
   sessions: { [x: string]: PushBell }
   time: { created: number; updated: number }
+}
+
+export type AgentRuntimeSessionInspectResult = {
+  sessionID: string
+  binding?: AgentRuntimeSessionBinding
+  status: "idle" | "running" | "unknown"
+  title?: string
+  projectID?: string
+  agent?: string
+  messageCount: number
+}
+
+export type AgentRuntimeInfo = {
+  id: AgentRuntimeID
+  name: string
+  description: string
+  version: string
+  pinnedCommit?: string
+  isDefault: boolean
+  isSelected: boolean
+  capabilities: AgentRuntimeCapabilities
+  health: AgentRuntimeHealth
+  usage: AgentRuntimeResourceUsage
+}
+
+export type AgentRuntimeRunResult = {
+  sessionID: string
+  externalSessionID?: string
+  runtimeID: AgentRuntimeID
+  status: "completed" | "failed" | "cancelled" | "queued"
+  output: string
+  error?: string
+  events: Array<AgentRuntimeEventEnvelope>
+  usage: AgentRuntimeResourceUsage
+}
+
+export type AgentRuntimeOrchestrationResult = {
+  graphID: string
+  status: "completed" | "partial" | "failed" | "cancelled"
+  tasks: Array<AgentRuntimeOrchestrationTaskState>
+  events: Array<AgentRuntimeOrchestrationEvent>
+  startedAt: number
+  completedAt: number
+  summary: string
 }
 
 export type SessionInboxMove = {
@@ -3347,6 +3582,7 @@ export type ConfigEntry =
           mcp_apps?: boolean
           no_project?: boolean
           sidebar_multi_select?: boolean
+          multi_runtime?: boolean
           video_generate?:
             | boolean
             | { model?: ConfigModelShort | { providerID: string; model: string; variant?: string }; duration?: number }
@@ -5368,7 +5604,15 @@ export type ExtensionProposeAdapterInput = {
     readonly name: string
     readonly version: string
     readonly category: "skill" | "mcp" | "rule" | "plugin"
-    readonly originPlatform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+    readonly originPlatform:
+      | "opencode"
+      | "claude"
+      | "codex"
+      | "antigravity"
+      | "cursor"
+      | "deepseek-harness"
+      | "cordis"
+      | "custom"
     readonly source: {
       readonly type: "git" | "local" | "archive" | "builtin"
       readonly location: string
@@ -5397,7 +5641,7 @@ export type ExtensionProposeAdapterInput = {
       | "incompatible"
       | "quarantined"
     readonly enabled: boolean
-    readonly executionMode?: "native" | "adapted" | "shim" | "sandboxed"
+    readonly executionMode?: "native" | "adapted" | "shim" | "sandboxed" | "runtime-host"
     readonly packageId?: string
     readonly entrypoints?: ReadonlyArray<string>
     readonly dependencies?: ReadonlyArray<string>
@@ -5423,6 +5667,22 @@ export type ExtensionProposeAdapterInput = {
       readonly scannedFiles: number
       readonly timestamp: number
     }
+    readonly schemaVersion?: 1 | 2
+    readonly targetRuntime?: string
+    readonly runtimeRequirements?: {
+      readonly runtimeID: string
+      readonly minVersion?: string
+      readonly nodeRange?: string
+      readonly pinnedCommit?: string
+      readonly hostCapabilities?: ReadonlyArray<string>
+    }
+    readonly cordisMetadata?: {
+      readonly inject?: ReadonlyArray<string>
+      readonly provides?: ReadonlyArray<string>
+      readonly bundlePatch?: string
+      readonly pluginKind?: "plugin" | "bundle" | "profile"
+    }
+    readonly unsupportedFeatures?: ReadonlyArray<string>
     readonly metadata: { readonly [x: string]: JsonValue }
     readonly error?: string
   }
@@ -6154,6 +6414,73 @@ export type ExperimentalSpaceUnsubscribeInput = { readonly stream: string; reado
 export type ExperimentalSpaceUnsubscribeOutput = void
 
 export type ExperimentalSpaceResetOutput = void
+
+export type ExperimentalRuntimeListOutput = { selected: AgentRuntimeID; data: Array<AgentRuntimeInfo> }
+
+export type ExperimentalRuntimeStatusInput = { readonly runtimeID?: string | undefined }
+
+export type ExperimentalRuntimeStatusOutput = { data: Array<AgentRuntimeHealth> }["data"]
+
+export type ExperimentalRuntimeSelectInput = { readonly runtimeID: string }
+
+export type ExperimentalRuntimeSelectOutput = AgentRuntimeInfo
+
+export type ExperimentalRuntimeAgentsInput = { readonly runtimeID?: string | undefined }
+
+export type ExperimentalRuntimeAgentsOutput = { data: Array<AgentRuntimeAgentDescriptor> }["data"]
+
+export type ExperimentalRuntimeRunInput = {
+  readonly sessionID?: string | undefined
+  readonly runtimeID?: string | undefined
+  readonly prompt: string
+  readonly cwd: string
+  readonly agentID?: string | undefined
+  readonly providerID?: string | undefined
+  readonly modelID?: string | undefined
+  readonly allowRuntimeSwitch?: boolean | undefined
+  readonly delegatedPermissions?:
+    | ReadonlyArray<{ readonly action: string; readonly resource: string; readonly effect: "allow" | "deny" | "ask" }>
+    | undefined
+}
+
+export type ExperimentalRuntimeRunOutput = AgentRuntimeRunResult
+
+export type ExperimentalRuntimeOrchestrateInput = {
+  readonly graphID?: string | undefined
+  readonly projectDir: string
+  readonly tasks: ReadonlyArray<{
+    readonly id: string
+    readonly title: string
+    readonly description: string
+    readonly prompt: string
+    readonly agentID?: string
+    readonly runtimeID?: string
+    readonly providerID?: string
+    readonly modelID?: string
+    readonly blockedBy?: ReadonlyArray<string>
+    readonly writeScopes?: ReadonlyArray<string>
+    readonly requiresApproval?: boolean
+    readonly maxAttempts?: number
+    readonly delegatedPermissions?: ReadonlyArray<{
+      readonly action: string
+      readonly resource: string
+      readonly effect: "allow" | "deny" | "ask"
+    }>
+    readonly parentTaskID?: string
+  }>
+  readonly maxConcurrency?: number | undefined
+  readonly defaultRuntimeID?: string | undefined
+}
+
+export type ExperimentalRuntimeOrchestrateOutput = AgentRuntimeOrchestrationResult
+
+export type ExperimentalRuntimeAuditInput = { readonly limit?: number | undefined }
+
+export type ExperimentalRuntimeAuditOutput = { data: Array<AgentRuntimeAuditEntry> }["data"]
+
+export type ExperimentalRuntimeSessionInspectInput = { readonly sessionID: string }
+
+export type ExperimentalRuntimeSessionInspectOutput = AgentRuntimeSessionInspectResult
 
 export type ExperimentalLocationScratchOutput = LocationPublicRef
 

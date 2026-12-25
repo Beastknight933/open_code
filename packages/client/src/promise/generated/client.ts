@@ -398,6 +398,21 @@ import type {
   ExperimentalSpaceUnsubscribeInput,
   ExperimentalSpaceUnsubscribeOutput,
   ExperimentalSpaceResetOutput,
+  ExperimentalRuntimeListOutput,
+  ExperimentalRuntimeStatusInput,
+  ExperimentalRuntimeStatusOutput,
+  ExperimentalRuntimeSelectInput,
+  ExperimentalRuntimeSelectOutput,
+  ExperimentalRuntimeAgentsInput,
+  ExperimentalRuntimeAgentsOutput,
+  ExperimentalRuntimeRunInput,
+  ExperimentalRuntimeRunOutput,
+  ExperimentalRuntimeOrchestrateInput,
+  ExperimentalRuntimeOrchestrateOutput,
+  ExperimentalRuntimeAuditInput,
+  ExperimentalRuntimeAuditOutput,
+  ExperimentalRuntimeSessionInspectInput,
+  ExperimentalRuntimeSessionInspectOutput,
   ExperimentalLocationScratchOutput,
   ShellListInput,
   ShellListOutput,
@@ -2401,6 +2416,118 @@ export function make(options: ClientOptions) {
               successStatus: 204,
               declaredStatuses: [400, 401],
               empty: true,
+            },
+            requestOptions,
+          ),
+      },
+      runtime: {
+        list: (requestOptions?: RequestOptions) =>
+          request<ExperimentalRuntimeListOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/runtime`,
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        status: (input?: ExperimentalRuntimeStatusInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalRuntimeStatusOutput }>(
+            {
+              method: "GET",
+              path: `/api/experimental/runtime/status`,
+              query: { runtimeID: input?.["runtimeID"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        select: (input: ExperimentalRuntimeSelectInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalRuntimeSelectOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/runtime/select`,
+              body: { runtimeID: input["runtimeID"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        agents: (input?: ExperimentalRuntimeAgentsInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalRuntimeAgentsOutput }>(
+            {
+              method: "GET",
+              path: `/api/experimental/runtime/agents`,
+              query: { runtimeID: input?.["runtimeID"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        run: (input: ExperimentalRuntimeRunInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalRuntimeRunOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/runtime/run`,
+              body: {
+                sessionID: input["sessionID"],
+                runtimeID: input["runtimeID"],
+                prompt: input["prompt"],
+                cwd: input["cwd"],
+                agentID: input["agentID"],
+                providerID: input["providerID"],
+                modelID: input["modelID"],
+                allowRuntimeSwitch: input["allowRuntimeSwitch"],
+                delegatedPermissions: input["delegatedPermissions"],
+              },
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        orchestrate: (input: ExperimentalRuntimeOrchestrateInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalRuntimeOrchestrateOutput>(
+            {
+              method: "POST",
+              path: `/api/experimental/runtime/orchestrate`,
+              body: {
+                graphID: input["graphID"],
+                projectDir: input["projectDir"],
+                tasks: input["tasks"],
+                maxConcurrency: input["maxConcurrency"],
+                defaultRuntimeID: input["defaultRuntimeID"],
+              },
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ),
+        audit: (input?: ExperimentalRuntimeAuditInput, requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalRuntimeAuditOutput }>(
+            {
+              method: "GET",
+              path: `/api/experimental/runtime/audit`,
+              query: { limit: input?.["limit"] },
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        sessionInspect: (input: ExperimentalRuntimeSessionInspectInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalRuntimeSessionInspectOutput>(
+            {
+              method: "GET",
+              path: `/api/experimental/runtime/session/${encodeURIComponent(input.sessionID)}`,
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
             },
             requestOptions,
           ),

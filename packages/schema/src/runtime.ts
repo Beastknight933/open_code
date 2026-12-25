@@ -4,7 +4,7 @@
 export * as AgentRuntime from "./runtime.js"
 
 import { Schema } from "effect"
-import { optional } from "./schema.js"
+import { optional, statics } from "./schema.js"
 import { Permission } from "./permission.js"
 
 export const DEEPSEEK_HARNESS_REPO = "https://github.com/deepseek-ai/deepseek-harness.git"
@@ -20,11 +20,15 @@ export const KnownID = Schema.Literals([NATIVE_RUNTIME_ID, DEEPSEEK_CORDIS_RUNTI
 })
 export type KnownID = typeof KnownID.Type
 
-export const ID = Schema.String.pipe(Schema.brand("AgentRuntime.ID")).annotate({
+export const ID = Schema.String.annotate({
   identifier: "AgentRuntime.ID",
   description: "Stable identifier of an agent runtime hosted by Zevrik.",
-})
-export type ID = typeof ID.Type
+}).pipe(
+  statics(() => ({
+    make: (value: string) => value,
+  })),
+)
+export type ID = string
 
 export const HealthStatus = Schema.Literals(["ready", "degraded", "unavailable", "stopped"]).annotate({
   identifier: "AgentRuntime.HealthStatus",

@@ -102,6 +102,16 @@ const Handlers = Runtime.handlers(Commands, {
     delete: () => import("./commands/handlers/session/delete"),
     export: () => import("./commands/handlers/session/export"),
     import: () => import("./commands/handlers/session/import"),
+    inspect: () => import("./commands/handlers/session/inspect"),
+  },
+  runtime: {
+    list: () => import("./commands/handlers/runtime/list"),
+    status: () => import("./commands/handlers/runtime/status"),
+    select: () => import("./commands/handlers/runtime/select"),
+  },
+  agent: {
+    list: () => import("./commands/handlers/agent/list"),
+    run: () => import("./commands/handlers/agent/run"),
   },
   service: {
     start: () => import("./commands/handlers/service/start"),

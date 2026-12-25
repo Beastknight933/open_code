@@ -8672,6 +8672,8 @@ ExtensionPlatform {
     Codex => "codex",
     Antigravity => "antigravity",
     Cursor => "cursor",
+    DeepseekHarness => "deepseek-harness",
+    Cordis => "cordis",
     Custom => "custom",
 }
 }
@@ -8739,6 +8741,7 @@ ExtensionExecutionMode {
     Adapted => "adapted",
     Shim => "shim",
     Sandboxed => "sandboxed",
+    RuntimeHost => "runtime-host",
 }
 }
 
@@ -8792,6 +8795,40 @@ pub struct ExtensionSecurityReport {
     pub timestamp: f64,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ExtensionRuntimeRequirements {
+    #[serde(rename = "runtimeID")]
+    pub runtime_id: String,
+    #[serde(rename = "minVersion", default, skip_serializing_if = "Option::is_none")]
+    pub min_version: Option<String>,
+    #[serde(rename = "nodeRange", default, skip_serializing_if = "Option::is_none")]
+    pub node_range: Option<String>,
+    #[serde(rename = "pinnedCommit", default, skip_serializing_if = "Option::is_none")]
+    pub pinned_commit: Option<String>,
+    #[serde(rename = "hostCapabilities", default, skip_serializing_if = "Option::is_none")]
+    pub host_capabilities: Option<Vec<String>>,
+}
+
+literal_enum! {
+ExtensionCordisMetadataPluginKind {
+    Plugin => "plugin",
+    Bundle => "bundle",
+    Profile => "profile",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ExtensionCordisMetadata {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inject: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub provides: Option<Vec<String>>,
+    #[serde(rename = "bundlePatch", default, skip_serializing_if = "Option::is_none")]
+    pub bundle_patch: Option<String>,
+    #[serde(rename = "pluginKind", default, skip_serializing_if = "Option::is_none")]
+    pub plugin_kind: Option<ExtensionCordisMetadataPluginKind>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ExtensionCIR {
     pub id: String,
@@ -8833,6 +8870,16 @@ pub struct ExtensionCIR {
     pub tools: Option<Vec<ExtensionMcpToolDescriptor>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub security: Option<ExtensionSecurityReport>,
+    #[serde(rename = "schemaVersion", default, skip_serializing_if = "Option::is_none")]
+    pub schema_version: Option<i64>,
+    #[serde(rename = "targetRuntime", default, skip_serializing_if = "Option::is_none")]
+    pub target_runtime: Option<String>,
+    #[serde(rename = "runtimeRequirements", default, skip_serializing_if = "Option::is_none")]
+    pub runtime_requirements: Option<ExtensionRuntimeRequirements>,
+    #[serde(rename = "cordisMetadata", default, skip_serializing_if = "Option::is_none")]
+    pub cordis_metadata: Option<ExtensionCordisMetadata>,
+    #[serde(rename = "unsupportedFeatures", default, skip_serializing_if = "Option::is_none")]
+    pub unsupported_features: Option<Vec<String>>,
     pub metadata: IndexMap<String, serde_json::Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
@@ -13941,6 +13988,508 @@ pub struct ExperimentalSpaceUnsubscribeInput {
     pub spaces: Vec<SpaceName>,
 }
 
+string_type!(AgentRuntimeID, "`AgentRuntime.ID`");
+
+literal_enum! {
+/// `AgentRuntime.SandboxEnforcement`
+AgentRuntimeSandboxEnforcement {
+    None => "none",
+    Partial => "partial",
+    Full => "full",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AgentRuntimeCapabilities {
+    pub streaming: bool,
+    #[serde(rename = "toolCalling")]
+    pub tool_calling: bool,
+    #[serde(rename = "multiStep")]
+    pub multi_step: bool,
+    #[serde(rename = "sessionRestore")]
+    pub session_restore: bool,
+    #[serde(rename = "wireCancellation")]
+    pub wire_cancellation: bool,
+    pub subagents: bool,
+    #[serde(rename = "cordisPlugins")]
+    pub cordis_plugins: bool,
+    #[serde(rename = "nativeSkills")]
+    pub native_skills: bool,
+    #[serde(rename = "mcpServers")]
+    pub mcp_servers: bool,
+    #[serde(rename = "approvalCallbacks")]
+    pub approval_callbacks: bool,
+    #[serde(rename = "userQuestions")]
+    pub user_questions: bool,
+    #[serde(rename = "resourceAccounting")]
+    pub resource_accounting: bool,
+    #[serde(rename = "sandboxEnforcement")]
+    pub sandbox_enforcement: AgentRuntimeSandboxEnforcement,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notes: Option<Vec<String>>,
+}
+
+literal_enum! {
+/// `AgentRuntime.HealthStatus`
+AgentRuntimeHealthStatus {
+    Ready => "ready",
+    Degraded => "degraded",
+    Unavailable => "unavailable",
+    Stopped => "stopped",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AgentRuntimeHealth {
+    #[serde(rename = "runtimeID")]
+    pub runtime_id: AgentRuntimeID,
+    pub status: AgentRuntimeHealthStatus,
+    pub initialized: bool,
+    #[serde(rename = "activeSessions")]
+    pub active_sessions: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub diagnostics: Option<IndexMap<String, serde_json::Value>>,
+    #[serde(rename = "checkedAt", serialize_with = "crate::ser::number")]
+    pub checked_at: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AgentRuntimeResourceUsage {
+    #[serde(rename = "inputTokens", serialize_with = "crate::ser::number")]
+    pub input_tokens: f64,
+    #[serde(rename = "outputTokens", serialize_with = "crate::ser::number")]
+    pub output_tokens: f64,
+    #[serde(rename = "cacheReadTokens", serialize_with = "crate::ser::number")]
+    pub cache_read_tokens: f64,
+    #[serde(rename = "cacheWriteTokens", serialize_with = "crate::ser::number")]
+    pub cache_write_tokens: f64,
+    #[serde(rename = "reasoningTokens", serialize_with = "crate::ser::number")]
+    pub reasoning_tokens: f64,
+    pub requests: i64,
+    #[serde(rename = "toolCalls")]
+    pub tool_calls: i64,
+    #[serde(rename = "durationMs", serialize_with = "crate::ser::number")]
+    pub duration_ms: f64,
+    pub errors: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AgentRuntimeInfo {
+    pub id: AgentRuntimeID,
+    pub name: String,
+    pub description: String,
+    pub version: String,
+    #[serde(rename = "pinnedCommit", default, skip_serializing_if = "Option::is_none")]
+    pub pinned_commit: Option<String>,
+    #[serde(rename = "isDefault")]
+    pub is_default: bool,
+    #[serde(rename = "isSelected")]
+    pub is_selected: bool,
+    pub capabilities: AgentRuntimeCapabilities,
+    pub health: AgentRuntimeHealth,
+    pub usage: AgentRuntimeResourceUsage,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct ExperimentalRuntimeListOutput {
+    pub selected: AgentRuntimeID,
+    pub data: Vec<AgentRuntimeInfo>,
+}
+
+/// Input of `Client::experimental_runtime_status`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalRuntimeStatusInput {
+    pub runtime_id: Option<String>,
+}
+
+/// Output of `Client::experimental_runtime_status`.
+pub type ExperimentalRuntimeStatusOutput = Vec<AgentRuntimeHealth>;
+
+/// Input of `Client::experimental_runtime_select`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalRuntimeSelectInput {
+    pub runtime_id: String,
+}
+
+/// Output of `Client::experimental_runtime_select`.
+pub type ExperimentalRuntimeSelectOutput = AgentRuntimeInfo;
+
+/// Input of `Client::experimental_runtime_agents`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalRuntimeAgentsInput {
+    pub runtime_id: Option<String>,
+}
+
+literal_enum! {
+AgentRuntimeAgentDescriptorMode {
+    Primary => "primary",
+    Subagent => "subagent",
+    All => "all",
+}
+}
+
+literal_enum! {
+AgentRuntimeAgentDescriptorSource {
+    Native => "native",
+    DeepseekCordis => "deepseek-cordis",
+    Plugin => "plugin",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AgentRuntimeAgentDescriptor {
+    pub id: String,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(rename = "runtimeID")]
+    pub runtime_id: AgentRuntimeID,
+    pub mode: AgentRuntimeAgentDescriptorMode,
+    pub source: AgentRuntimeAgentDescriptorSource,
+}
+
+/// Output of `Client::experimental_runtime_agents`.
+pub type ExperimentalRuntimeAgentsOutput = Vec<AgentRuntimeAgentDescriptor>;
+
+/// Input of `Client::experimental_runtime_run`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalRuntimeRunInput {
+    pub session_id: Option<String>,
+    pub runtime_id: Option<AgentRuntimeID>,
+    pub prompt: String,
+    pub cwd: String,
+    pub agent_id: Option<String>,
+    pub provider_id: Option<String>,
+    pub model_id: Option<String>,
+    pub allow_runtime_switch: Option<bool>,
+    pub delegated_permissions: Option<PermissionRuleset>,
+}
+
+literal_enum! {
+AgentRuntimeRunResultStatus {
+    Completed => "completed",
+    Failed => "failed",
+    Cancelled => "cancelled",
+    Queued => "queued",
+}
+}
+
+literal_enum! {
+/// `AgentRuntime.EventKind`
+AgentRuntimeEventKind {
+    RuntimeInitialized => "runtime.initialized",
+    RuntimeShutdown => "runtime.shutdown",
+    RuntimeError => "runtime.error",
+    SessionCreated => "session.created",
+    SessionRestored => "session.restored",
+    SessionStatus => "session.status",
+    ExecutionStarted => "execution.started",
+    ExecutionCompleted => "execution.completed",
+    ExecutionFailed => "execution.failed",
+    ExecutionCancelled => "execution.cancelled",
+    MessageDelta => "message.delta",
+    MessageCompleted => "message.completed",
+    ToolCalled => "tool.called",
+    ToolCompleted => "tool.completed",
+    ApprovalRequested => "approval.requested",
+    ApprovalDecided => "approval.decided",
+    SubagentStarted => "subagent.started",
+    SubagentFinished => "subagent.finished",
+    Raw => "raw",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AgentRuntimeEventEnvelope {
+    pub id: String,
+    #[serde(rename = "runtimeID")]
+    pub runtime_id: AgentRuntimeID,
+    #[serde(rename = "sessionID")]
+    pub session_id: String,
+    #[serde(rename = "externalSessionID", default, skip_serializing_if = "Option::is_none")]
+    pub external_session_id: Option<String>,
+    #[serde(rename = "agentID", default, skip_serializing_if = "Option::is_none")]
+    pub agent_id: Option<String>,
+    #[serde(rename = "taskID", default, skip_serializing_if = "Option::is_none")]
+    pub task_id: Option<String>,
+    #[serde(serialize_with = "crate::ser::number")]
+    pub timestamp: f64,
+    pub kind: AgentRuntimeEventKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    #[serde(rename = "rawEvent")]
+    pub raw_event: serde_json::Value,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AgentRuntimeRunResult {
+    #[serde(rename = "sessionID")]
+    pub session_id: String,
+    #[serde(rename = "externalSessionID", default, skip_serializing_if = "Option::is_none")]
+    pub external_session_id: Option<String>,
+    #[serde(rename = "runtimeID")]
+    pub runtime_id: AgentRuntimeID,
+    pub status: AgentRuntimeRunResultStatus,
+    pub output: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    pub events: Vec<AgentRuntimeEventEnvelope>,
+    pub usage: AgentRuntimeResourceUsage,
+}
+
+/// Output of `Client::experimental_runtime_run`.
+pub type ExperimentalRuntimeRunOutput = AgentRuntimeRunResult;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AgentRuntimeOrchestrationTaskSpec {
+    pub id: String,
+    pub title: String,
+    pub description: String,
+    pub prompt: String,
+    #[serde(rename = "agentID", default, skip_serializing_if = "Option::is_none")]
+    pub agent_id: Option<String>,
+    #[serde(rename = "runtimeID", default, skip_serializing_if = "Option::is_none")]
+    pub runtime_id: Option<AgentRuntimeID>,
+    #[serde(rename = "providerID", default, skip_serializing_if = "Option::is_none")]
+    pub provider_id: Option<String>,
+    #[serde(rename = "modelID", default, skip_serializing_if = "Option::is_none")]
+    pub model_id: Option<String>,
+    #[serde(rename = "blockedBy", default, skip_serializing_if = "Option::is_none")]
+    pub blocked_by: Option<Vec<String>>,
+    #[serde(rename = "writeScopes", default, skip_serializing_if = "Option::is_none")]
+    pub write_scopes: Option<Vec<String>>,
+    #[serde(rename = "requiresApproval", default, skip_serializing_if = "Option::is_none")]
+    pub requires_approval: Option<bool>,
+    #[serde(rename = "maxAttempts", default, skip_serializing_if = "Option::is_none")]
+    pub max_attempts: Option<i64>,
+    #[serde(rename = "delegatedPermissions", default, skip_serializing_if = "Option::is_none")]
+    pub delegated_permissions: Option<PermissionRuleset>,
+    #[serde(rename = "parentTaskID", default, skip_serializing_if = "Option::is_none")]
+    pub parent_task_id: Option<String>,
+}
+
+/// Input of `Client::experimental_runtime_orchestrate`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalRuntimeOrchestrateInput {
+    pub graph_id: Option<String>,
+    pub project_dir: String,
+    pub tasks: Vec<AgentRuntimeOrchestrationTaskSpec>,
+    pub max_concurrency: Option<i64>,
+    pub default_runtime_id: Option<AgentRuntimeID>,
+}
+
+literal_enum! {
+AgentRuntimeOrchestrationResultStatus {
+    Completed => "completed",
+    Partial => "partial",
+    Failed => "failed",
+    Cancelled => "cancelled",
+}
+}
+
+literal_enum! {
+/// `AgentRuntime.TaskStatus`
+AgentRuntimeTaskStatus {
+    Pending => "pending",
+    Ready => "ready",
+    AwaitingApproval => "awaiting_approval",
+    Running => "running",
+    Completed => "completed",
+    Failed => "failed",
+    Cancelled => "cancelled",
+    Skipped => "skipped",
+    Blocked => "blocked",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AgentRuntimeOrchestrationTaskState {
+    pub id: String,
+    pub title: String,
+    pub status: AgentRuntimeTaskStatus,
+    pub revision: i64,
+    pub attempt: i64,
+    #[serde(rename = "runtimeID")]
+    pub runtime_id: AgentRuntimeID,
+    #[serde(rename = "agentID", default, skip_serializing_if = "Option::is_none")]
+    pub agent_id: Option<String>,
+    #[serde(rename = "sessionID", default, skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
+    #[serde(rename = "blockedBy")]
+    pub blocked_by: Vec<String>,
+    #[serde(rename = "writeScopes")]
+    pub write_scopes: Vec<String>,
+    #[serde(rename = "writeScopeWarnings")]
+    pub write_scope_warnings: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    #[serde(
+        rename = "startedAt",
+        default,
+        serialize_with = "crate::ser::option_number",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub started_at: Option<f64>,
+    #[serde(
+        rename = "completedAt",
+        default,
+        serialize_with = "crate::ser::option_number",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub completed_at: Option<f64>,
+}
+
+literal_enum! {
+AgentRuntimeOrchestrationEventType {
+    GraphStarted => "graph.started",
+    GraphCompleted => "graph.completed",
+    GraphCancelled => "graph.cancelled",
+    TaskReady => "task.ready",
+    TaskAwaitingApproval => "task.awaiting_approval",
+    TaskStarted => "task.started",
+    TaskRetry => "task.retry",
+    TaskCompleted => "task.completed",
+    TaskFailed => "task.failed",
+    TaskCancelled => "task.cancelled",
+    TaskSkipped => "task.skipped",
+    TaskBlocked => "task.blocked",
+    ScopeConflictSerialized => "scope.conflict_serialized",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AgentRuntimeOrchestrationEvent {
+    #[serde(serialize_with = "crate::ser::number")]
+    pub timestamp: f64,
+    pub r#type: AgentRuntimeOrchestrationEventType,
+    #[serde(rename = "taskID", default, skip_serializing_if = "Option::is_none")]
+    pub task_id: Option<String>,
+    #[serde(rename = "runtimeID", default, skip_serializing_if = "Option::is_none")]
+    pub runtime_id: Option<AgentRuntimeID>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AgentRuntimeOrchestrationResult {
+    #[serde(rename = "graphID")]
+    pub graph_id: String,
+    pub status: AgentRuntimeOrchestrationResultStatus,
+    pub tasks: Vec<AgentRuntimeOrchestrationTaskState>,
+    pub events: Vec<AgentRuntimeOrchestrationEvent>,
+    #[serde(rename = "startedAt", serialize_with = "crate::ser::number")]
+    pub started_at: f64,
+    #[serde(rename = "completedAt", serialize_with = "crate::ser::number")]
+    pub completed_at: f64,
+    pub summary: String,
+}
+
+/// Output of `Client::experimental_runtime_orchestrate`.
+pub type ExperimentalRuntimeOrchestrateOutput = AgentRuntimeOrchestrationResult;
+
+/// Input of `Client::experimental_runtime_audit`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalRuntimeAuditInput {
+    pub limit: Option<f64>,
+}
+
+literal_enum! {
+/// `AgentRuntime.AuditDecision`
+AgentRuntimeAuditDecision {
+    Allow => "allow",
+    Deny => "deny",
+    Ask => "ask",
+}
+}
+
+literal_enum! {
+AgentRuntimeAuditEntrySource {
+    Policy => "policy",
+    Guard => "guard",
+    Approval => "approval",
+    Boundary => "boundary",
+    Delegation => "delegation",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AgentRuntimeAuditEntry {
+    pub id: String,
+    #[serde(serialize_with = "crate::ser::number")]
+    pub timestamp: f64,
+    #[serde(rename = "runtimeID")]
+    pub runtime_id: AgentRuntimeID,
+    #[serde(rename = "sessionID")]
+    pub session_id: String,
+    #[serde(rename = "agentID", default, skip_serializing_if = "Option::is_none")]
+    pub agent_id: Option<String>,
+    #[serde(rename = "taskID", default, skip_serializing_if = "Option::is_none")]
+    pub task_id: Option<String>,
+    pub action: String,
+    pub resource: String,
+    pub decision: AgentRuntimeAuditDecision,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(rename = "guardID", default, skip_serializing_if = "Option::is_none")]
+    pub guard_id: Option<String>,
+    pub source: AgentRuntimeAuditEntrySource,
+}
+
+/// Output of `Client::experimental_runtime_audit`.
+pub type ExperimentalRuntimeAuditOutput = Vec<AgentRuntimeAuditEntry>;
+
+/// Input of `Client::experimental_runtime_session_inspect`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct ExperimentalRuntimeSessionInspectInput {
+    pub session_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
+pub struct AgentRuntimeSessionBinding {
+    #[serde(rename = "runtimeID")]
+    pub runtime_id: AgentRuntimeID,
+    #[serde(rename = "externalSessionID", default, skip_serializing_if = "Option::is_none")]
+    pub external_session_id: Option<String>,
+    #[serde(rename = "pinnedCommit", default, skip_serializing_if = "Option::is_none")]
+    pub pinned_commit: Option<String>,
+    #[serde(rename = "switchedFrom", default, skip_serializing_if = "Option::is_none")]
+    pub switched_from: Option<AgentRuntimeID>,
+    #[serde(rename = "boundAt", serialize_with = "crate::ser::number")]
+    pub bound_at: f64,
+}
+
+literal_enum! {
+AgentRuntimeSessionInspectResultStatus {
+    Idle => "idle",
+    Running => "running",
+    Unknown2 => "unknown",
+}
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AgentRuntimeSessionInspectResult {
+    #[serde(rename = "sessionID")]
+    pub session_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub binding: Option<AgentRuntimeSessionBinding>,
+    pub status: AgentRuntimeSessionInspectResultStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(rename = "projectID", default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent: Option<String>,
+    #[serde(rename = "messageCount")]
+    pub message_count: i64,
+}
+
+/// Output of `Client::experimental_runtime_session_inspect`.
+pub type ExperimentalRuntimeSessionInspectOutput = AgentRuntimeSessionInspectResult;
+
 /// Output of `Client::experimental_location_scratch`.
 pub type ExperimentalLocationScratchOutput = LocationPublicRef;
 
@@ -15566,6 +16115,8 @@ pub struct ConfigEntryDocumentInfoExperimental {
     pub no_project: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sidebar_multi_select: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub multi_runtime: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub video_generate: Option<ConfigEntryDocumentInfoExperimentalVideoGenerate>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

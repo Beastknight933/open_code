@@ -394,6 +394,21 @@ import type {
   ExperimentalSpaceUnsubscribeInput,
   ExperimentalSpaceUnsubscribeOutput,
   ExperimentalSpaceResetOutput,
+  ExperimentalRuntimeListOutput,
+  ExperimentalRuntimeStatusInput,
+  ExperimentalRuntimeStatusOutput,
+  ExperimentalRuntimeSelectInput,
+  ExperimentalRuntimeSelectOutput,
+  ExperimentalRuntimeAgentsInput,
+  ExperimentalRuntimeAgentsOutput,
+  ExperimentalRuntimeRunInput,
+  ExperimentalRuntimeRunOutput,
+  ExperimentalRuntimeOrchestrateInput,
+  ExperimentalRuntimeOrchestrateOutput,
+  ExperimentalRuntimeAuditInput,
+  ExperimentalRuntimeAuditOutput,
+  ExperimentalRuntimeSessionInspectInput,
+  ExperimentalRuntimeSessionInspectOutput,
   ExperimentalLocationScratchOutput,
   ShellListInput,
   ShellListOutput,
@@ -2474,6 +2489,82 @@ const EndpointExperimentalSpaceUnsubscribe =
 const EndpointExperimentalSpaceReset = (raw: RawClient["server.experimental"]) => () =>
   preserveEffect<ExperimentalSpaceResetOutput>()(raw["space.reset"]({}).pipe(Effect.mapError(mapClientError)))
 
+const EndpointExperimentalRuntimeList = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalRuntimeListOutput>()(raw["runtime.list"]({}).pipe(Effect.mapError(mapClientError)))
+
+const EndpointExperimentalRuntimeStatus =
+  (raw: RawClient["server.experimental"]) => (input?: ExperimentalRuntimeStatusInput) =>
+    preserveEffect<ExperimentalRuntimeStatusOutput>()(
+      raw["runtime.status"]({ query: { runtimeID: input?.["runtimeID"] } }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
+const EndpointExperimentalRuntimeSelect =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalRuntimeSelectInput) =>
+    preserveEffect<ExperimentalRuntimeSelectOutput>()(
+      raw["runtime.select"]({ payload: { runtimeID: input["runtimeID"] } }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalRuntimeAgents =
+  (raw: RawClient["server.experimental"]) => (input?: ExperimentalRuntimeAgentsInput) =>
+    preserveEffect<ExperimentalRuntimeAgentsOutput>()(
+      raw["runtime.agents"]({ query: { runtimeID: input?.["runtimeID"] } }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
+const EndpointExperimentalRuntimeRun =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalRuntimeRunInput) =>
+    preserveEffect<ExperimentalRuntimeRunOutput>()(
+      raw["runtime.run"]({
+        payload: {
+          sessionID: input["sessionID"],
+          runtimeID: input["runtimeID"],
+          prompt: input["prompt"],
+          cwd: input["cwd"],
+          agentID: input["agentID"],
+          providerID: input["providerID"],
+          modelID: input["modelID"],
+          allowRuntimeSwitch: input["allowRuntimeSwitch"],
+          delegatedPermissions: input["delegatedPermissions"],
+        },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalRuntimeOrchestrate =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalRuntimeOrchestrateInput) =>
+    preserveEffect<ExperimentalRuntimeOrchestrateOutput>()(
+      raw["runtime.orchestrate"]({
+        payload: {
+          graphID: input["graphID"],
+          projectDir: input["projectDir"],
+          tasks: input["tasks"],
+          maxConcurrency: input["maxConcurrency"],
+          defaultRuntimeID: input["defaultRuntimeID"],
+        },
+      }).pipe(Effect.mapError(mapClientError)),
+    )
+
+const EndpointExperimentalRuntimeAudit =
+  (raw: RawClient["server.experimental"]) => (input?: ExperimentalRuntimeAuditInput) =>
+    preserveEffect<ExperimentalRuntimeAuditOutput>()(
+      raw["runtime.audit"]({ query: { limit: input?.["limit"] } }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
+const EndpointExperimentalRuntimeSessionInspect =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalRuntimeSessionInspectInput) =>
+    preserveEffect<ExperimentalRuntimeSessionInspectOutput>()(
+      raw["runtime.sessionInspect"]({ params: { sessionID: input["sessionID"] } }).pipe(
+        Effect.mapError(mapClientError),
+      ),
+    )
+
 const EndpointExperimentalLocationScratch = (raw: RawClient["server.experimental"]) => () =>
   preserveEffect<ExperimentalLocationScratchOutput>()(raw["location.scratch"]({}).pipe(Effect.mapError(mapClientError)))
 
@@ -2549,6 +2640,16 @@ const adaptGroupExperimental = (raw: RawClient["server.experimental"]) => ({
     subscribe: EndpointExperimentalSpaceSubscribe(raw),
     unsubscribe: EndpointExperimentalSpaceUnsubscribe(raw),
     reset: EndpointExperimentalSpaceReset(raw),
+  },
+  runtime: {
+    list: EndpointExperimentalRuntimeList(raw),
+    status: EndpointExperimentalRuntimeStatus(raw),
+    select: EndpointExperimentalRuntimeSelect(raw),
+    agents: EndpointExperimentalRuntimeAgents(raw),
+    run: EndpointExperimentalRuntimeRun(raw),
+    orchestrate: EndpointExperimentalRuntimeOrchestrate(raw),
+    audit: EndpointExperimentalRuntimeAudit(raw),
+    sessionInspect: EndpointExperimentalRuntimeSessionInspect(raw),
   },
   location: { scratch: EndpointExperimentalLocationScratch(raw) },
 })
