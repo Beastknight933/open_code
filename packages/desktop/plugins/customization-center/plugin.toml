@@ -1,0 +1,7 @@
+#:schema ../plugin.schema.json
+id = "customization-center"
+name = "Customization Center"
+version = "1.0.0"
+contract = "1.22"
+description = "Universal Agent Extension Compatibility Engine: manage Skills, MCP servers, Rules, Plugins, Packages, and Compatibility Adapters"
+entry = "init.js"

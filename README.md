@@ -1,247 +1,153 @@
 <p align="center">
-  <picture>
-    <source srcset="packages/console/app/src/asset/logo-ornate-dark.svg" media="(prefers-color-scheme: dark)">
-    <source srcset="packages/console/app/src/asset/logo-ornate-light.svg" media="(prefers-color-scheme: light)">
-    <img src="packages/console/app/src/asset/logo-ornate-light.svg" alt="OpenCode logo" width="120">
-  </picture>
+  <a href="https://github.com/Beastknight933/open_code">
+    <picture>
+      <source srcset=".github/assets/zevrik-logo-dark.svg" media="(prefers-color-scheme: dark)">
+      <source srcset=".github/assets/zevrik-logo-light.svg" media="(prefers-color-scheme: light)">
+      <img src=".github/assets/zevrik-logo-light.svg" alt="Zevrik logo" width="320">
+    </picture>
+  </a>
 </p>
 
-# Enhanced OpenCode — Universal Agent Ecosystem
+# Zevrik
 
-> A production-grade enhanced fork of [OpenCode](https://github.com/anomalyco/opencode) featuring the **Universal Agent Extension Compatibility Engine (UECE)**, a unified **Customization Center**, and **Dynamic Multi-Folder Workspaces**.
+**An independent AI Development Environment and Universal Agent Ecosystem.**
 
----
-
-## 1. Project Overview
-
-Enhanced OpenCode extends the official OpenCode platform into a universal hub for AI coding-agent customizations. Modern AI development ecosystems have fragmented across distinct platforms—Google Antigravity, Anthropic Claude Code, Cursor, OpenAI Codex, and OpenCode. Each defines proprietary formats for skills, tool connections (MCP), instruction rules, and plugins.
-
-**Enhanced OpenCode bridges these ecosystems into a unified developer experience:**
-- Run **Google Antigravity** skills and bundles directly inside OpenCode.
-- Import **Claude Code** `CLAUDE.md` and Claude Desktop MCP configurations.
-- Parse and apply **Cursor** `.cursorrules` and `.cursor/rules/*.mdc` with frontmatter glob targeting.
-- Manage multi-repository codebases using **Dynamic Multi-Folder Workspaces**.
-- Inspect, test, and sandbox all extensions through a centralized **Customization Center**.
-- Preserve existing OpenCode configurations with **Fork Data Isolation**.
+> Zevrik is an independently developed AI development environment originally built using the [OpenCode](https://github.com/anomalyco/opencode) codebase (`v2.6.7`) as its foundation. It is not affiliated with, endorsed by, or maintained by the OpenCode project or its maintainers.
 
 ---
 
-## 2. Key Features
+## 1. What Is Zevrik?
 
-### 2.1 Universal Agent Extension Compatibility Engine (UECE)
-- **Common Intermediate Representation (CIR)**: Normalizes foreign skills, MCP configs, rules, and plugins into a strongly-typed internal representation (`@opencode/schema/extension`).
-- **Automatic Package Decomposition**: Disassembles composite packages (e.g. Antigravity bundles containing skills, MCP configs, and rules) into distinct components while retaining provenance and dependency links.
-- **AI-Assisted Gap Analysis & Adapters**: Evaluates compatibility gaps and synthesizes non-destructive adapters for non-native extensions without fabricating unsupported features.
-- **Extension Registry & Rollback**: Versioned storage (`project` or `global` scope) with atomic rollback to previous versions and immutable audit logging.
-
-### 2.2 Unified Customization Center
-- Six dedicated management panels in the Desktop and Web UI:
-  1. **Skills**: Browse, inspect, import (Git/local/archive), enable/disable, and review supporting files.
-  2. **MCP Servers**: Configure Stdio/SSE/HTTP servers, import Claude Desktop/Cursor JSON, run live latency diagnostics, and discover tools.
-  3. **Rules & Instructions**: Import and preview `CLAUDE.md`, `.cursorrules`, and `.mdc` rules with interactive glob pattern testing.
-  4. **Plugins**: Inspect capabilities, review AST security findings, and manage lifecycle.
-  5. **Imported Packages**: Manage multi-component bundles and view decomposition trees.
-  6. **Compatibility Adapters**: Review gap analyses, adapter proposals, and compatibility ratings.
-
-### 2.3 Advanced Project & Multi-Folder Workspaces
-- **Dynamic Multi-Folder Roots**: Attach multiple independent directories across unrelated paths or drives to a single project.
-- **Primary Root Switching**: Switch the primary folder or relink moved paths without copying files.
-- **Unified Workspace Explorer**: Unified file tree aggregating all attached roots with live `active` vs `missing` status detection.
-- **Project Attachments Engine**: Attach, full-text index, and preview project specifications, diagrams, and documentation in `.opencode/attachments/`.
-- **Persistent Multi-Conversations**: Create multiple independent chat branches within the same project, sharing attached roots and specifications.
-
-### 2.4 Security & Sandboxing
-- **Static AST & Regex Security Scanner**: Pre-installation scanning for destructive filesystem commands (`SEC-CMD-FORMAT`), exposed API tokens (`SEC-SECRET-TOKEN`), dynamic code execution (`eval`), and network exfiltration.
-- **Strict Path Traversal Guards**: Defends against directory climbing (`..`), null-byte injections, and zip-slip vulnerabilities during archive extraction.
-- **Permission Gatekeeping**: Prompt instructions are never treated as security boundaries. Real execution adheres strictly to OpenCode's host-level approval mechanisms (`Permission.ask`).
-
-### 2.5 Data Preservation & Independent Identity
-- **Isolated Storage**: Stores user data in `~/.config/opencode-enhanced` and `~/.local/share/opencode-enhanced` (or via `OPENCODE_ENHANCED_CONFIG_DIR`), preventing collision with upstream OpenCode.
-- **One-Click Config Migration**: Safely imports MCP servers, model keys, and skills from an existing OpenCode installation non-destructively.
+Modern AI-assisted development has fragmented across incompatible agent ecosystems—each with its own format for skills, MCP tool servers, project rules, plugins, and workspace conventions. **Zevrik** unifies those ecosystems into one extensible platform built for developers, teams, and power users working across multi-repository codebases and multiple AI coding tools.
 
 ---
 
-## 3. Architecture
+## 2. Core Capabilities
 
-```mermaid
-flowchart TD
-    subgraph UI["Customization Center (Desktop / Web)"]
-        UI_SKILL["Skills Manager"]
-        UI_MCP["MCP Manager"]
-        UI_RULE["Rules Manager"]
-        UI_PLUG["Plugin Manager"]
-        UI_TREE["Unified Workspace Explorer"]
-    end
-
-    subgraph Core["Enhanced OpenCode Core Engine"]
-        DET["ExtensionDetector"]
-        DEC["ExtensionDecomposer"]
-        SEC["ExtensionSecurity (Static AST)"]
-        CIR["Common Intermediate Representation (CIR)"]
-        REG["ExtensionRegistry (Project / Global)"]
-        MFW["MultiFolderWorkspace"]
-        ATT["ProjectAttachments"]
-        MIG["ConfigMigration"]
-    end
-
-    subgraph Host["Agent Execution & Runtime"]
-        AGENT["OpenCode Agent Core"]
-        PERM["Runtime Permission Gatekeeper"]
-        TOOLS["Native & MCP Tools"]
-    end
-
-    UI --> Core
-    DET --> DEC --> CIR --> SEC --> REG
-    REG --> AGENT
-    MFW --> AGENT
-    ATT --> AGENT
-    AGENT --> PERM --> TOOLS
-```
+- **Universal Agent Extension Compatibility Engine (UECE)**: Normalizes foreign extensions into a typed Common Intermediate Representation (CIR), decomposes composite packages, runs AI-assisted gap analysis, synthesizes non-destructive compatibility adapters, and manages versioned installations with atomic rollback.
+- **Cross-Ecosystem Compatibility**:
+  - **Google Antigravity** skills, rules, and composite bundles.
+  - **Claude Code** `CLAUDE.md` and Claude Desktop MCP configurations.
+  - **Cursor** `.cursorrules` and `.cursor/rules/*.mdc` with frontmatter targeting.
+  - **OpenAI Codex** and native **OpenCode** extensions.
+- **Unified Customization Center (Native Rune Plugins)**: Six management surfaces integrated into the Desktop and Web UI (`packages/desktop/plugins/customization-center/`): Skills, MCP Servers, Rules & Instructions, Plugins, Imported Packages, and Compatibility Adapters.
+- **Dynamic Multi-Folder Workspaces & Multi-Root VFS**: Attach independent directories across unrelated paths and drives, switch primary roots, relink moved paths, and browse a unified workspace tree with active/missing status detection and traversal/symlink escape protection (`packages/desktop/plugins/workspace-folders/`).
+- **Project Attachments Engine**: Attach, full-text index, search, preview, and remove project specifications, diagrams, and documentation under `.opencode/attachments/` (`packages/desktop/plugins/project-attachments/`).
+- **Persistent Multi-Conversation Management**: Run independent conversations within a shared project context of roots and attachments.
+- **Native Desktop & WebGPU Architecture**: Built on the native Rust/WGPU Rune Desktop (`packages/desktop`) and WebGPU browser target (`packages/desktop/apps/web`) alongside a Bun/TypeScript backend and CLI/TUI (`zevrik`, with legacy `opencode` / `opencode2` aliases).
 
 ---
 
-## 4. Installation & Quick Start
+## 3. Quick Start
 
-### 4.1 Packaged Desktop Application (Windows, macOS, Linux)
-
-Prebuilt standalone binaries are generated in `dist/desktop/`:
-
-| Platform | Binary Location | Execution |
-| :--- | :--- | :--- |
-| **Windows (x64)** | `dist/desktop/app/OpenCode Dev.exe` | Run directly or launch installer |
-| **macOS (Apple Silicon / Intel)** | `dist/desktop/opencode-desktop-mac-*.app.tar` | Extract and drag to `/Applications` |
-| **Linux (x64 / arm64)** | `dist/desktop/*.AppImage`, `.deb`, `.rpm` | `chmod +x *.AppImage && ./*.AppImage` |
-
-### 4.2 Standalone CLI Binary
-The bundled command-line executable operates with zero external runtime dependencies:
 ```bash
-# Windows
-.\dist\desktop\app\resources\opencode-cli.exe --version
-
-# Run standalone agent
-.\dist\desktop\app\resources\opencode-cli.exe --standalone
-```
-
-### 4.3 Running from Source
-Requires [Bun](https://bun.sh) (v1.4.4+):
-```bash
-# Clone the repository and checkout the enhanced branch
-git clone https://github.com/anomalyco/opencode.git
-cd opencode
-git checkout universal-agent-ecosystem
-
 # Install dependencies
 bun install
 
-# Run the CLI in development mode
-bun dev
+# Start the CLI / TUI (backend + terminal UI)
+bun dev [directory]
 
-# Run the Desktop application in development mode
-bun dev:desktop
+# Start the native Rune Desktop app (window title: Zevrik Dev)
+bun run dev:desktop
+
+# Run the HTTP backend standalone
+bun dev serve --port 4096
+```
+
+CLI binary alias: `packages/cli` exposes `zevrik` alongside backward-compatible `opencode` and `opencode2` shims.
+
+---
+
+## 4. Architecture
+
+```mermaid
+flowchart TD
+    subgraph UI["Zevrik Desktop / Web (Rune)"]
+        CC["customization-center (6 Tabs)"]
+        WF["workspace-folders (Roots & Explorer)"]
+        PA["project-attachments (Docs & Preview)"]
+    end
+
+    subgraph Core["Zevrik Core Engine"]
+        DET["ExtensionDetector & Decomposer"]
+        SEC["ExtensionSecurity (Pattern & Path Scanner)"]
+        CIR["Common Intermediate Representation"]
+        REG["ExtensionRegistry (Rollback & Audit)"]
+        MFW["MultiFolderWorkspace & Multi-Root VFS"]
+        ATT["ProjectAttachments Engine"]
+        MIG["ConfigMigration (Legacy & Upstream)"]
+    end
+
+    subgraph Host["Runtime & Services"]
+        RT["Agent Core & Tool Registry"]
+        PERM["Host Permission Gatekeeper"]
+        MCP["MCP Servers & Native Tools"]
+    end
+
+    UI --> Core
+    Core --> Host
+    PERM --> TOOLS["File / Shell / Extension Execution"]
 ```
 
 ---
 
-## 5. Build & Packaging Instructions
+## 5. Security Architecture
 
-### 5.1 Full Production Build
-To compile the desktop bundles, renderer, and runtime assets:
-```bash
-# Build desktop renderer, preload, and main bundles
-cd packages/desktop
-bun run build
+Zevrik treats third-party extensions, repositories, and archives as untrusted inputs:
 
-# Package standalone desktop application into dist/desktop/app
-bun run pack
-```
+- **Pre-Install Static Pattern & Path Scanning** (`packages/core/src/extension/security.ts`): Flags destructive commands, hardcoded secrets (`github_pat_`, `AIza`, `AKIA`, `xox*`, etc.), dynamic execution (`eval`, `Function(`, dynamic `import()`), remote execution pipelines, and multi-line environment exfiltration. *(Note: this is a multi-layer regex/structural scanner, not a full JS/TS AST parser.)*
+- **Path Traversal & Symlink Containment**: Enforces `isPathSafe`, null-byte rejection, Windows drive/mixed-slash checks, and resolved-root containment across `github.ts`, `handlers/extension.ts`, `skills/adapter.ts`, and `file-access.ts`.
+- **Credential Hygiene**: GitHub ingestion uses ephemeral `GIT_CONFIG_COUNT=1` `http.https://github.com/.extraheader` environment configuration instead of embedding PATs in clone URLs.
+- **Host-Level Permission Boundaries**: Prompt instructions are never treated as security boundaries; runtime execution enforces host-level permissions.
+- **Current Limitation**: `PluginAdapter` generates JS shim strings without an isolated worker/VM execution sandbox host.
 
-### 5.2 Standalone CLI Compilation
-```bash
-cd packages/cli
-bun run script/build.ts --single --skip-install --skip-web-ui
-```
-
-### 5.3 Monorepo Typecheck & Test Verification
-```bash
-# Typecheck all 35 packages across the monorepo
-bun turbo typecheck
-
-# Run core integration and acceptance test suites
-cd packages/core
-bun test test/extension test/workspace-manager test/integration
-
-# Run desktop baseline regression test suite
-cd packages/desktop
-bun test
-```
+See [`SECURITY.md`](./SECURITY.md) for the full threat model and honest scope notes.
 
 ---
 
-## 6. Configuration & Fork Data Isolation
+## 6. Independent Runtime Identity & Migration
 
-Enhanced OpenCode ensures complete independence from upstream OpenCode:
+Zevrik stores data separately from both official OpenCode and the earlier `opencode-enhanced` intermediate identity:
 
-| Configuration Item | Upstream OpenCode | Enhanced OpenCode (Fork) |
-| :--- | :--- | :--- |
-| **Config Directory** | `~/.config/opencode` | `~/.config/opencode-enhanced` |
-| **Data Directory** | `~/.local/share/opencode` | `~/.local/share/opencode-enhanced` |
-| **State Directory** | `~/.local/state/opencode` | `~/.local/state/opencode-enhanced` |
-| **Environment Override** | `OPENCODE_CONFIG_DIR` | `OPENCODE_ENHANCED_CONFIG_DIR` |
+- **Config**: `~/.config/zevrik` (`ZEVRIK_CONFIG_DIR`)
+- **Data**: `~/.local/share/zevrik` (`ZEVRIK_DATA_DIR`)
+- **Cache**: `~/.cache/zevrik` (`ZEVRIK_CACHE_DIR`)
+- **State**: `~/.local/state/zevrik` (`ZEVRIK_STATE_DIR`)
+- **Desktop (Rune)**: `rune-zevrik` (`%APPDATA%\rune-zevrik`, `~/Library/Application Support/rune-zevrik`, `$XDG_DATA_HOME/rune-zevrik`)
 
-### Non-Destructive Config Migration
-To import configurations, MCP servers, and skills from an existing OpenCode installation:
-```ts
-import { ConfigMigration } from "@opencode/core/workspace-manager/config-migration"
-
-// Discover and import without modifying original files
-const result = yield* ConfigMigration.importUpstream({
-  importMcp: true,
-  importModels: true,
-  importSkills: true,
-})
-```
+Legacy environment variables (`OPENCODE_ENHANCED_*`, `OPENCODE_CONFIG_DIR`) and plugin folders (`rune-opencode-enhanced/plugins`, `rune-opencode/plugins`) remain supported as read fallbacks. Non-destructive copy-only migration with rollback backups is provided by `ConfigMigration` — see [`docs/LEGACY_IDENTITY_MIGRATION.md`](./docs/LEGACY_IDENTITY_MIGRATION.md).
 
 ---
 
-## 7. Extension Compatibility Guide
+## 7. Project Origin & Attribution
 
-### 7.1 Google Antigravity Skills & Packages
-- Place Antigravity packages with `SKILL.md` and supporting subdirectories (`scripts/`, `resources/`, `references/`) in your project or global skill path.
-- The compatibility engine automatically parses frontmatter metadata, preserves resource paths, and generates agent invocation tools.
+Zevrik originated from the [OpenCode](https://github.com/anomalyco/opencode) codebase and integrates upstream `v2.6.7` (`e78283a2217c8c7501c5b45a4687ab1781f8e8c2`) via a controlled three-way Git merge from shared ancestry `956e41fd17`. Extensive independent engineering—including UECE, multi-folder workspaces, project attachments, native Rune plugins, and security hardening—lives on top of that foundation.
 
-### 7.2 Anthropic Claude Code Rules & MCP
-- Place `CLAUDE.md` in the project root or import `claude_desktop_config.json`.
-- The engine imports stdio/SSE server definitions and exposes Claude rules directly to the model prompt.
-
-### 7.3 Cursor Rules (`.cursorrules` & `.mdc`)
-- Cursor `.mdc` files in `.cursor/rules/` are parsed with frontmatter attributes (`description`, `globs`, `alwaysApply`).
-- Glob patterns are evaluated against active files to deliver relevant instructions without exceeding context limits.
+See [`docs/PROJECT_ORIGIN_AND_ATTRIBUTION.md`](./docs/PROJECT_ORIGIN_AND_ATTRIBUTION.md) for the full history.
 
 ---
 
-## 8. Verification & Test Metrics
+## 8. Licensing (Mixed-License Repository)
 
-- **Desktop Baseline Regression Suite**: **235 passed, 0 failed** (887 expect calls across 40 files).
-- **Core Integration & Subsystems**: **54 passed, 0 failed** (364 expect calls across 13 files).
-- **Monorepo Typecheck**: **35 / 35 packages clean** (0 errors).
-- **Unified Multi-Folder Indexing**: **162 ms** across 6 roots (50 active files).
-- **Project Attachment Extraction**: **42 ms** for a 500-line markdown specification.
-- **Attachment Search Query**: **7.89 ms** full-text response.
+Zevrik uses a **dual/mixed licensing structure**:
 
----
+- **Inherited upstream OpenCode code**: Standard **MIT License** ([`LICENSES/MIT.txt`](./LICENSES/MIT.txt)) — `Copyright (c) 2025 opencode`. Existing MIT grants remain intact and are never retroactively revoked.
+- **Independently authored Zevrik contributions**: **MIT + No Capture License (`MITNC-1.1`)** ([`LICENSES/MITNC-1.1.txt`](./LICENSES/MITNC-1.1.txt), SPDX `LicenseRef-MITNC-1.1`) — `Copyright (c) 2026 Zevrik Contributors / Beastknight933`. This is a **source-available** license with conduct-based exclusions, **not** OSI-approved open source.
+- **Third-party dependencies & assets**: Original licenses listed in [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) and [`packages/desktop/THIRD_PARTY_NOTICES.md`](./packages/desktop/THIRD_PARTY_NOTICES.md).
 
-## 9. Deliverable Reports
-
-Detailed technical documentation and audit reports:
-- [`docs/UPSTREAM_AUDIT.md`](docs/UPSTREAM_AUDIT.md) — Upstream architecture & baseline inspection.
-- [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md) — STRIDE threat modeling & static AST rules.
-- [`docs/REGRESSION_REPORT.md`](docs/REGRESSION_REPORT.md) — Upstream regression analysis.
-- [`docs/INTEGRATION_TEST_REPORT.md`](docs/INTEGRATION_TEST_REPORT.md) — Subsystem integration test logs.
-- [`docs/PERFORMANCE_REPORT.md`](docs/PERFORMANCE_REPORT.md) — Monotonic benchmarks & failure recovery.
-- [`FINAL_DELIVERY_REPORT.md`](FINAL_DELIVERY_REPORT.md) — Comprehensive executive delivery report.
+See [`LICENSE`](./LICENSE), [`docs/LICENSING.md`](./docs/LICENSING.md), and [`docs/LICENSING_PROVENANCE_MATRIX.md`](./docs/LICENSING_PROVENANCE_MATRIX.md).
 
 ---
 
-## 10. License
+## 9. Documentation Index
 
-Enhanced OpenCode is licensed under the [MIT License](LICENSE).
+Start at [`docs/README.md`](./docs/README.md) for the full documentation hub.
+
+- [`docs/PROJECT_IDENTITY.md`](./docs/PROJECT_IDENTITY.md) — Identity, paths, env vars, and compatibility boundaries
+- [`docs/PROJECT_ORIGIN_AND_ATTRIBUTION.md`](./docs/PROJECT_ORIGIN_AND_ATTRIBUTION.md) — OpenCode origin and attribution
+- [`docs/LICENSING.md`](./docs/LICENSING.md) & [`docs/LICENSING_PROVENANCE_MATRIX.md`](./docs/LICENSING_PROVENANCE_MATRIX.md) — Dual licensing guide and provenance table
+- [`docs/LEGACY_IDENTITY_MIGRATION.md`](./docs/LEGACY_IDENTITY_MIGRATION.md) — Migrating from `opencode-enhanced` and `opencode`
+- [`docs/BRANDING_ASSET_INVENTORY.md`](./docs/BRANDING_ASSET_INVENTORY.md) — Vector logos, icons, and design decisions
+- [`docs/engineering/REPOSITORY_HEALTH_AUDIT.md`](./docs/engineering/REPOSITORY_HEALTH_AUDIT.md) — Optimization & technical debt audit reports
+- [`docs/archive/historical-engineering-records/`](./docs/archive/historical-engineering-records/) — Archived migration, rebranding, and audit records
+- [`CONTRIBUTING.md`](./CONTRIBUTING.md) — Contribution guidelines

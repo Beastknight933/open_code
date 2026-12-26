@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Zevrik favicon">
+  <defs>
+    <linearGradient id="zevrik-fav-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0B1120"/>
+  <path d="M15 17H49V24L27 40H49V47H15V40L37 24H15Z" fill="url(#zevrik-fav-grad)"/>
+  <circle cx="48" cy="17" r="3.2" fill="#E0F2FE"/>
+  <circle cx="16" cy="47" r="3.2" fill="#C7D2FE"/>
+</svg>

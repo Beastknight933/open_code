@@ -1,21 +1,68 @@
-MIT License
+Zevrik — Mixed-License Repository Notice
+=========================================
 
-Copyright (c) 2025 opencode
+This repository contains software under more than one license. It is NOT
+licensed as a whole under a single license.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+1. Inherited Upstream OpenCode Code — MIT License
+   ---------------------------------------------
+   All original code, documentation, and assets inherited from the official
+   OpenCode project (https://github.com/anomalyco/opencode, baseline v2.6.7,
+   commit e78283a2217c8c7501c5b45a4687ab1781f8e8c2) remain licensed under the
+   standard MIT License.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+   Copyright (c) 2025 opencode
+   Full text: LICENSES/MIT.txt
+   SPDX: MIT
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+   Existing MIT permissions granted on inherited upstream material are
+   preserved intact and are NOT revoked, restricted, or superseded by MITNC.
+
+2. Independently Authored Zevrik Contributions — MITNC-1.1 (Source-Available)
+   --------------------------------------------------------------------------
+   All independently authored original contributions to Zevrik created by or
+   assigned to Zevrik Contributors / Beastknight933 (including original modules,
+   extensions, Universal Agent Extension Compatibility Engine, Workspace
+   Manager, Project Attachments Engine, native Rune plugins, branding assets,
+   and original documentation) are licensed under the MIT + No Capture License
+   (MITNC-1.1), a source-available license (NOT OSI-approved open source).
+
+   Copyright (c) 2026 Zevrik Contributors / Beastknight933
+   Full verbatim text: LICENSES/MITNC-1.1.txt
+   Official source: https://github.com/the-shop/mitnc (tag v1.1)
+   SHA-256 of LICENSES/MITNC-1.1.txt:
+     0949c23956044756098dd944286457dcaceb2d894a81a5b9e5705468c3a9b35b
+   SPDX: LicenseRef-MITNC-1.1
+
+   Note: Portions of LICENSES/MITNC-1.1.txt reproduced verbatim from
+   the-shop/mitnc v1.1 carry the license author's reference copyright line;
+   the copyright holder for Zevrik's original contributions is
+   "Zevrik Contributors / Beastknight933".
+
+3. Mixed Files (Upstream MIT + Zevrik Additions)
+   ---------------------------------------------
+   Files containing both inherited OpenCode material and independently authored
+   Zevrik additions carry dual interests: the inherited upstream portions remain
+   under MIT, while the independently authored Zevrik additions are offered
+   under LicenseRef-MITNC-1.1. See docs/LICENSING_PROVENANCE_MATRIX.md for
+   exact file-level classifications and boundaries.
+
+4. Third-Party Dependencies and Assets
+   -----------------------------------
+   Third-party libraries, fonts, dictionaries, patches, and vendored crates
+   remain under their respective original licenses. See THIRD_PARTY_NOTICES.md
+   and packages/desktop/THIRD_PARTY_NOTICES.md.
+
+5. Important Legal Caveats
+   -----------------------
+   - MITNC-1.1 is source-available with conduct-based exclusions and is NOT
+     OSI-approved open source.
+   - MITNC-1.1 does NOT retroactively revoke prior MIT grants, prevent reading
+     public source code, or alter third-party dependency licenses.
+   - This mixed-license structure should receive qualified legal review prior
+     to broad commercial distribution.
+
+Further details:
+  - docs/LICENSING.md
+  - docs/LICENSING_PROVENANCE_MATRIX.md
+  - docs/PROJECT_ORIGIN_AND_ATTRIBUTION.md

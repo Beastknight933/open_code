@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 96" width="420" height="96" role="img" aria-label="Zevrik">
+  <defs>
+    <linearGradient id="zevrik-ll" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="80" height="80" rx="18" fill="#0F172A"/>
+  <path d="M25 27H71V36L41 59H71V68H25V59L55 36H25Z" fill="url(#zevrik-ll)"/>
+  <circle cx="70" cy="27" r="4" fill="#DBEAFE"/>
+  <circle cx="26" cy="68" r="4" fill="#E0E7FF"/>
+  <circle cx="48" cy="47.5" r="3.2" fill="#FFFFFF"/>
+  <text x="108" y="57" font-family="Inter, system-ui, -apple-system, Segoe UI, sans-serif" font-size="42" font-weight="700" letter-spacing="-0.03em" fill="#0F172A">Zevrik</text>
+  <text x="110" y="77" font-family="Inter, system-ui, -apple-system, Segoe UI, sans-serif" font-size="13" font-weight="500" letter-spacing="0.06em" fill="#475569">UNIVERSAL AGENT ECOSYSTEM</text>
+</svg>

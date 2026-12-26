@@ -6,6 +6,11 @@ import { Effect, Layer } from "effect"
 import { AppNodeBuilder } from "@opencode/core/effect/app-node-builder"
 import { LayerNode } from "@opencode/util/effect/layer-node"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
+import { FileWrite } from "@opencode/core/file-write"
+import { Flag } from "@opencode/core/flag"
+import { Config } from "@opencode/core/config"
+import { InstructionDiscovery } from "@opencode/core/instruction-discovery"
+import { Skill } from "@opencode/core/skill"
 import { Tool } from "@opencode/core/tool"
 import { Environment } from "@opencode/core/environment/index"
 import { Ripgrep } from "@opencode/core/ripgrep"
@@ -14,9 +19,7 @@ import { FileAccess } from "@opencode/core/file-access"
 import { FileMutation } from "@opencode/core/file-mutation"
 import { Formatter } from "@opencode/core/formatter"
 import { Permission } from "@opencode/core/permission"
-import { ReadToolFileSystem } from "@opencode/core/tool/read-filesystem"
 import { SessionInstructions } from "@opencode/core/session/instructions"
-import { FSUtil } from "@opencode/util/fs-util"
 import { AbsolutePath } from "@opencode/core/schema"
 import type { ProjectWorkspace } from "@opencode/schema/project-workspace"
 import { Session } from "@opencode/core/session"
@@ -41,7 +44,7 @@ const globToolNode = makeLocationNode({
 const grepToolNode = makeLocationNode({
   name: "test/grep-tool-plugin",
   layer: Layer.effectDiscard(registerToolPlugin(GrepTool.Plugin)),
-  deps: [Tool.node, Environment.node, Ripgrep.node, Location.node, FileAccess.node, Permission.node],
+  deps: [Tool.node, Environment.node, Ripgrep.node, Location.node, FileAccess.node, Permission.node, Config.node],
 })
 
 const readToolNode = makeLocationNode({
@@ -49,48 +52,33 @@ const readToolNode = makeLocationNode({
   layer: Layer.effectDiscard(registerToolPlugin(ReadTool.Plugin)),
   deps: [
     Tool.node,
-    ReadToolFileSystem.node,
+    Skill.node,
     SessionInstructions.node,
     Environment.node,
-    FSUtil.node,
     Location.node,
     FileAccess.node,
     Permission.node,
+    Flag.node,
+    InstructionDiscovery.node,
   ],
 })
 
 const writeToolNode = makeLocationNode({
   name: "test/write-tool-plugin",
   layer: Layer.effectDiscard(registerToolPlugin(WriteTool.Plugin)),
-  deps: [Tool.node, FileAccess.node, FileMutation.node, Environment.node, Formatter.node, Permission.node],
+  deps: [Tool.node, FileWrite.node, Flag.node],
 })
 
 const editToolNode = makeLocationNode({
   name: "test/edit-tool-plugin",
   layer: Layer.effectDiscard(registerToolPlugin(EditTool.Plugin)),
-  deps: [
-    Tool.node,
-    FileAccess.node,
-    FileMutation.node,
-    Environment.node,
-    Formatter.node,
-    Location.node,
-    Permission.node,
-  ],
+  deps: [Tool.node, FileWrite.node, FileMutation.node, Permission.node, Flag.node],
 })
 
 const patchToolNode = makeLocationNode({
   name: "test/patch-tool-plugin",
   layer: Layer.effectDiscard(registerToolPlugin(PatchTool.Plugin)),
-  deps: [
-    Tool.node,
-    Environment.node,
-    FileAccess.node,
-    FileMutation.node,
-    Formatter.node,
-    Location.node,
-    Permission.node,
-  ],
+  deps: [Tool.node, FileAccess.node, FileMutation.node, Formatter.node, Permission.node, Flag.node],
 })
 
 const allToolNodes = LayerNode.group([

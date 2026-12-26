@@ -1,0 +1,7 @@
+#:schema ../plugin.schema.json
+id = "runtime-hub"
+name = "Agent Runtimes"
+version = "1.0.0"
+contract = "1.22"
+description = "Unified multi-runtime control plane: inspect Zevrik Native and DeepSeek Harness (Cordis) runtimes, switch defaults, inspect agents, and view security audit logs"
+entry = "init.js"

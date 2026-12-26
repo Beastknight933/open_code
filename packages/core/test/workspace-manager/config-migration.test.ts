@@ -109,4 +109,83 @@ describe("ConfigMigration & Fork Data Preservation", () => {
       fs.rmSync(tempBase, { recursive: true, force: true })
     }),
   )
+
+  it.effect("migrates legacy opencode-enhanced config, skills, rules, registry, and data non-destructively with rollback", () =>
+    Effect.gen(function* () {
+      const migrator = yield* ConfigMigration.Service
+      const tempBase = fs.mkdtempSync(path.join(os.tmpdir(), "zevrik-legacy-mig-"))
+      const legacyConfig = path.join(tempBase, "opencode-enhanced-cfg")
+      const legacyData = path.join(tempBase, "opencode-enhanced-data")
+      const legacyState = path.join(tempBase, "opencode-enhanced-state")
+      const zevrikConfig = path.join(tempBase, "zevrik-cfg")
+      const zevrikData = path.join(tempBase, "zevrik-data")
+      const zevrikState = path.join(tempBase, "zevrik-state")
+
+      fs.mkdirSync(path.join(legacyConfig, "skills", "custom-skill"), { recursive: true })
+      fs.mkdirSync(legacyData, { recursive: true })
+      fs.mkdirSync(legacyState, { recursive: true })
+      fs.mkdirSync(zevrikConfig, { recursive: true })
+
+      fs.writeFileSync(
+        path.join(legacyConfig, "opencode.json"),
+        JSON.stringify({ model: "legacy-model", mcp: { legacy: { type: "local", command: ["echo"] } } }),
+      )
+      fs.writeFileSync(path.join(legacyConfig, "extensions.json"), JSON.stringify([{ id: "ext-1" }]))
+      fs.writeFileSync(path.join(legacyConfig, "AGENTS.md"), "# Legacy rules")
+      fs.writeFileSync(path.join(legacyConfig, "skills", "custom-skill", "SKILL.md"), "# Skill")
+      fs.writeFileSync(path.join(legacyData, "sessions.db"), "sqlite-bytes")
+      fs.writeFileSync(path.join(legacyState, "service.json"), JSON.stringify({ id: "svc" }))
+      fs.writeFileSync(
+        path.join(zevrikConfig, "opencode.json"),
+        JSON.stringify({ model: "zevrik-model", mcp: { keep: { type: "local", command: ["node"] } } }),
+      )
+
+      const saved = {
+        zc: process.env.ZEVRIK_CONFIG_DIR,
+        zd: process.env.ZEVRIK_DATA_DIR,
+        zs: process.env.ZEVRIK_STATE_DIR,
+      }
+      process.env.ZEVRIK_CONFIG_DIR = zevrikConfig
+      process.env.ZEVRIK_DATA_DIR = zevrikData
+      process.env.ZEVRIK_STATE_DIR = zevrikState
+
+      try {
+        const result = yield* migrator.importFromLegacyEnhanced({
+          sourceConfigDir: legacyConfig,
+          sourceDataDir: legacyData,
+          sourceStateDir: legacyState,
+        })
+        expect(result.success).toBe(true)
+        expect(result.importedSkillsCount).toBe(1)
+        expect(result.importedRulesCount).toBe(1)
+        expect(result.backupDir).toBeDefined()
+
+        const merged = JSON.parse(fs.readFileSync(path.join(zevrikConfig, "opencode.json"), "utf8"))
+        expect(merged.model).toBe("zevrik-model")
+        expect(merged.mcp.keep).toBeDefined()
+        expect(merged.mcp.legacy).toBeDefined()
+        expect(fs.existsSync(path.join(zevrikConfig, "extensions.json"))).toBe(true)
+        expect(fs.existsSync(path.join(zevrikConfig, "AGENTS.md"))).toBe(true)
+        expect(fs.existsSync(path.join(zevrikConfig, "skills", "custom-skill", "SKILL.md"))).toBe(true)
+        expect(fs.existsSync(path.join(zevrikData, "sessions.db"))).toBe(true)
+        expect(fs.existsSync(path.join(zevrikState, "service.json"))).toBe(true)
+        expect(fs.existsSync(path.join(legacyConfig, "opencode.json"))).toBe(true)
+        expect(fs.existsSync(path.join(legacyData, "sessions.db"))).toBe(true)
+
+        const rollback = yield* migrator.rollbackLastMigration()
+        expect(rollback.success).toBe(true)
+        const restored = JSON.parse(fs.readFileSync(path.join(zevrikConfig, "opencode.json"), "utf8"))
+        expect(restored.mcp.legacy).toBeUndefined()
+        expect(restored.mcp.keep).toBeDefined()
+      } finally {
+        if (saved.zc === undefined) delete process.env.ZEVRIK_CONFIG_DIR
+        else process.env.ZEVRIK_CONFIG_DIR = saved.zc
+        if (saved.zd === undefined) delete process.env.ZEVRIK_DATA_DIR
+        else process.env.ZEVRIK_DATA_DIR = saved.zd
+        if (saved.zs === undefined) delete process.env.ZEVRIK_STATE_DIR
+        else process.env.ZEVRIK_STATE_DIR = saved.zs
+        fs.rmSync(tempBase, { recursive: true, force: true })
+      }
+    }),
+  )
 })

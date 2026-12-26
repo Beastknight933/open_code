@@ -1,0 +1,21 @@
+{
+  "title": "Customization Center",
+  "description": "Manage universal extensions across OpenCode, Antigravity, Claude Code, Cursor, and Codex.",
+  "command.open": "Open Customization Center",
+  "command.import": "Import universal extension",
+  "tab.skills": "Skills",
+  "tab.mcps": "MCP Servers",
+  "tab.rules": "Rules",
+  "tab.plugins": "Plugins",
+  "tab.packages": "Packages",
+  "tab.adapters": "Compatibility",
+  "action.refresh": "Refresh",
+  "action.import": "Import Extension",
+  "action.inspect": "Inspect",
+  "action.install": "Install",
+  "action.remove": "Remove",
+  "action.rollback": "Rollback",
+  "action.testMcp": "Test Connection",
+  "action.proposeAdapter": "Analyze Gaps",
+  "empty.generic": "No extensions installed in this category yet."
+}

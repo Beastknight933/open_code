@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Copyright (c) 2026 Zevrik Contributors / Beastknight933
+
 export * as ExtensionGitHub from "./github.js"
 
 import path from "path"
@@ -8,6 +11,7 @@ import { AppProcess } from "@opencode/util/process"
 import { ChildProcess } from "effect/process"
 import { Hash } from "@opencode/util/hash"
 import type { Extension } from "@opencode/schema/extension"
+import { ExtensionSecurity } from "./security.js"
 
 export interface FetchOptions {
   readonly repoUrl: string
@@ -28,15 +32,25 @@ export const fetchRepository = Effect.fn("ExtensionGitHub.fetchRepository")(func
   const fs = yield* FSUtil.Service
   const proc = yield* AppProcess.Service
 
-  // Clean and validate URL
+  // Clean and validate URL and optional subpath before creating temp workspace
   const trimmed = options.repoUrl.trim()
-  let cloneUrl = trimmed
-  if (options.token && cloneUrl.startsWith("https://")) {
-    cloneUrl = cloneUrl.replace("https://", `https://${options.token}@`)
+  if (options.subpath && !ExtensionSecurity.isPathSafe(options.subpath)) {
+    return yield* Effect.fail(new Error(`Invalid subpath "${options.subpath}": path traversal is not allowed`))
   }
 
+  // Pass token via ephemeral git http.extraheader env instead of embedding credentials in the clone URL
+  const gitEnv = options.token
+    ? {
+        ...process.env,
+        GIT_CONFIG_COUNT: "1",
+        GIT_CONFIG_KEY_0: "http.https://github.com/.extraheader",
+        GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${Buffer.from(`x-access-token:${options.token}`).toString("base64")}`,
+      }
+    : undefined
+
   // Create isolated temp workspace
-  const tempDir = options.targetDirectory ?? path.join(os.tmpdir(), "opencode-ext-" + Hash.fast(`${trimmed}-${Date.now()}`))
+  const tempDir =
+    options.targetDirectory ?? path.join(os.tmpdir(), "opencode-ext-" + Hash.fast(`${trimmed}-${Date.now()}`))
   yield* fs.ensureDir(tempDir).pipe(Effect.ignore)
 
   const cleanup = Effect.gen(function* () {
@@ -46,16 +60,17 @@ export const fetchRepository = Effect.fn("ExtensionGitHub.fetchRepository")(func
   // 1. Clone repository (depth 1 if no commit SHA specified, full fetch if specific ref)
   const isSha = options.ref && /^[0-9a-f]{7,40}$/i.test(options.ref)
   const cloneArgs = isSha
-    ? ["clone", cloneUrl, tempDir]
+    ? ["clone", trimmed, tempDir]
     : options.ref
-      ? ["clone", "--depth", "1", "--branch", options.ref, cloneUrl, tempDir]
-      : ["clone", "--depth", "1", cloneUrl, tempDir]
+      ? ["clone", "--depth", "1", "--branch", options.ref, trimmed, tempDir]
+      : ["clone", "--depth", "1", trimmed, tempDir]
 
   const cloneRes = yield* proc
     .run(
       ChildProcess.make("git", cloneArgs, {
         cwd: path.dirname(tempDir),
         stdin: "ignore",
+        ...(gitEnv ? { env: gitEnv } : {}),
       }),
     )
     .pipe(Effect.orElseSucceed(() => undefined))
@@ -99,10 +114,14 @@ export const fetchRepository = Effect.fn("ExtensionGitHub.fetchRepository")(func
     ? revParseRes.stdout.toString("utf8").trim()
     : (options.ref ?? "HEAD")
 
-  // 4. Determine effective directory (if subpath requested)
+  // 4. Determine effective directory (if subpath requested) with strict containment check
   let effectiveDir = tempDir
   if (options.subpath) {
-    const sub = path.join(tempDir, options.subpath)
+    const sub = path.resolve(tempDir, options.subpath)
+    if (!ExtensionSecurity.isContainedWithin(tempDir, sub)) {
+      yield* cleanup
+      return yield* Effect.fail(new Error(`Subdirectory "${options.subpath}" escapes repository root`))
+    }
     const exists = yield* fs.exists(sub).pipe(Effect.orElseSucceed(() => false))
     if (!exists) {
       yield* cleanup

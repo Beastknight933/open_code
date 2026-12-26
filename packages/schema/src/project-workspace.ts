@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Copyright (c) 2026 Zevrik Contributors / Beastknight933
+
 export * as ProjectWorkspace from "./project-workspace.js"
 
 import { Schema } from "effect"
@@ -114,6 +117,15 @@ export const RenameConversationInput = Schema.Struct({
   title: Schema.String,
 }).annotate({ identifier: "ProjectWorkspace.RenameConversationInput" })
 export interface RenameConversationInput extends Schema.Schema.Type<typeof RenameConversationInput> {}
+
+export const UnifiedNodeResponse = Schema.Struct({
+  name: Schema.String,
+  path: Schema.String,
+  type: Schema.Literals(["directory", "file"]),
+  isRootFolder: optional(Schema.Boolean),
+  status: optional(FolderStatus),
+  children: optional(Schema.Array(Schema.Unknown)),
+}).annotate({ identifier: "ProjectWorkspace.UnifiedNodeResponse" })
 
 export const UnifiedNode: Schema.Schema<UnifiedNode> = Schema.Struct({
   name: Schema.String,

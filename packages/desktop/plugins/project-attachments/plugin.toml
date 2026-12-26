@@ -1,0 +1,7 @@
+#:schema ../plugin.schema.json
+id = "project-attachments"
+name = "Project Attachments"
+version = "1.0.0"
+contract = "1.22"
+description = "Project Attachments Engine: attach files, filter by category, search indexed summaries, preview content, and remove attachments"
+entry = "init.js"

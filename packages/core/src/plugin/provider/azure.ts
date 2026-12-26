@@ -5,7 +5,7 @@ import { define } from "@opencode/plugin/effect/plugin"
 import { Form } from "@opencode/schema/form"
 import { AppProcess } from "@opencode/util/process"
 import { App } from "../../app.js"
-import { Bus } from "../../bus.js"
+import { Config } from "../../config.js"
 import { Credential } from "../../credential.js"
 import { Integration } from "../../integration.js"
 import { IntegrationConnection } from "../../integration/connection.js"
@@ -14,7 +14,8 @@ import { Provider } from "../../provider.js"
 import { SharedCache } from "../../shared-cache.js"
 import { which } from "../../util/which.js"
 import type { PluginInternal } from "../internal.js"
-import { configuredSettings } from "./configured.js"
+import { configuredSettings, foldProvider } from "./configured.js"
+import { activeCredential } from "./credential-settings.js"
 import { ProviderRefresh } from "./refresh.js"
 
 const cognitiveScope = "https://cognitiveservices.azure.com/.default"
@@ -65,8 +66,8 @@ export function make(
     id: "opencode.provider.azure",
     effect: Effect.fn(function* (ctx) {
       const configured = yield* configuredSettings(Provider.ID.azure)
+      const config = yield* Effect.serviceOption(Config.Service)
       const processes = yield* AppProcess.Service
-      const bus = yield* Bus.Service
       const credentials = yield* Credential.Service
       const providers = yield* Provider.Service
       const cache = yield* SharedCache.Service
@@ -170,7 +171,20 @@ export function make(
         })
       })
 
+      // Config's own plugin names the identity on the provider only after this one starts, so until then it comes from
+      // config directly.
+      const identity = Effect.fn("AzurePlugin.identity")(function* () {
+        const entries = Option.isSome(config) ? yield* config.value.entries() : []
+        return (
+          (yield* providers.get(Provider.ID.azure))?.experimental?.identity ??
+          foldProvider(entries, Provider.ID.azure).identity
+        )
+      })
+
       const load = Effect.fn("AzurePlugin.load")(function* () {
+        // An identity's token is what Azure sends, and its sign-in lives under the identity's integration, so a saved key
+        // or Azure CLI connection binds neither the catalog, its resource, nor deployment discovery.
+        if ((yield* identity()) !== undefined) return { connection: undefined, resource: undefined }
         const connection = yield* ctx.integration.connection.active(Provider.ID.azure)
         // Startup awaits this, so it reads the stored credential: resolving the connection would refresh an
         // expired token through the Azure CLI.
@@ -267,21 +281,6 @@ export function make(
             )
           : resourceDeployments(url, credential)
 
-      // Local and quick, so a switch rebinds the provider before discovery for the new connection calls Azure.
-      const rebind = () =>
-        loading.withPermit(
-          Effect.gen(function* () {
-            const current = yield* load()
-            if (
-              IntegrationConnection.key(current.connection) === IntegrationConnection.key(loaded.connection) &&
-              current.resource === loaded.resource
-            )
-              return
-            Object.assign(loaded, current, { url: undefined, deployments: undefined })
-            yield* ctx.provider.reload()
-          }),
-        )
-
       const discover = Effect.fn("AzurePlugin.discover")(function* (options: ProviderRefresh.Options) {
         const connection = loaded.connection
         const settings = (yield* providers.get(Provider.ID.azure))?.settings
@@ -304,21 +303,16 @@ export function make(
         const credential = yield* ctx.integration.connection
           .resolve(connection)
           .pipe(Effect.orElseSucceed(() => undefined))
-        if (
-          !credential ||
-          credential.type === "oauth" ||
-          (credential.type === "external" && credential.methodID !== methodID)
-        )
-          return
+        if (!usable(credential)) return
         const found = yield* cache
           .get({
             key: deploymentsKey(connection, credential, url),
             ...options,
             load: ctx.integration.connection.resolve(connection).pipe(
               Effect.flatMap((current) =>
-                !current || current.type === "oauth" || (current.type === "external" && current.methodID !== methodID)
-                  ? Effect.fail(new Error("Azure connection has no usable credential"))
-                  : deployments(url, name, current),
+                usable(current)
+                  ? deployments(url, name, current)
+                  : Effect.fail(new Error("Azure connection has no usable credential")),
               ),
               // Azure promises no order; normalize it so a reordered response does not rebuild the model list.
               Effect.map((list) => list.toSorted((a, b) => a.name.localeCompare(b.name))),
@@ -369,11 +363,7 @@ export function make(
 
       yield* ctx.provider.transform((evt) => {
         for (const item of evt.list()) {
-          if (
-            item.provider.id !== Provider.ID.azure &&
-            !item.provider.package.startsWith("@opencode/ai/providers/azure/")
-          )
-            continue
+          if (!azureProvider(item.provider)) continue
           const resourceName = resourceFor(item.provider)
           const websocket = responsesWebSocketCapable(item.provider)
           if (!resourceName && !websocket) continue
@@ -400,11 +390,7 @@ export function make(
       })
       yield* ctx.model.transform((models) => {
         for (const item of models.provider.list()) {
-          if (
-            item.provider.id !== Provider.ID.azure &&
-            !item.provider.package.startsWith("@opencode/ai/providers/azure/")
-          )
-            continue
+          if (!azureProvider(item.provider)) continue
           const resourceName = resourceFor(item.provider)
           if (!resourceName) continue
           for (const model of item.models.values()) {
@@ -414,12 +400,9 @@ export function make(
               resolveResourceName(model.settings, resourceName) ?? resourceName,
             )
             if (baseURL === model.settings.baseURL) continue
+            if (!models.get(item.provider.id, model.id)) continue
             models.update(item.provider.id, model.id, (draft) => {
-              if (typeof draft.settings?.baseURL === "string")
-                draft.settings.baseURL = expandResourceName(
-                  draft.settings.baseURL,
-                  resolveResourceName(draft.settings, resourceName) ?? resourceName,
-                )
+              if (typeof draft.settings?.baseURL === "string") draft.settings.baseURL = baseURL
             })
           }
         }
@@ -436,29 +419,55 @@ export function make(
         }
       })
 
+      const polling = yield* FiberHandle.make<void, never>()
+      const syncPolling = Effect.suspend(() =>
+        loaded.connection
+          ? FiberHandle.run(
+              polling,
+              Effect.sleep(SharedCache.interval).pipe(
+                Effect.andThen(FiberHandle.run(discovery, refresh, { onlyIfMissing: true })),
+                Effect.forever,
+              ),
+              { onlyIfMissing: true },
+            )
+          : FiberHandle.clear(polling),
+      )
+
+      // Local and quick, so a switch rebinds the provider and updates polling under the same lock before discovery runs.
+      const rebind = () =>
+        loading.withPermit(
+          Effect.gen(function* () {
+            const current = yield* load()
+            const unchanged =
+              IntegrationConnection.key(current.connection) === IntegrationConnection.key(loaded.connection) &&
+              current.resource === loaded.resource
+            if (!unchanged) {
+              Object.assign(loaded, current, { url: undefined, deployments: undefined })
+              yield* ctx.provider.reload()
+            }
+            yield* syncPolling
+            return !unchanged
+          }),
+        )
+      const rediscover = FiberHandle.run(discovery, ProviderRefresh.switched(discover, apply))
+
       // A switch interrupts discovery for the previous connection instead of waiting for its Azure calls.
-      yield* bus.subscribe(Credential.Event.Switched).pipe(
-        Stream.filter((event) => event.data.integrationID === Integration.ID.make("azure")),
-        Stream.runForEach(() =>
-          rebind().pipe(Effect.andThen(FiberHandle.run(discovery, ProviderRefresh.switched(discover, apply)))),
-        ),
+      yield* ProviderRefresh.onSwitch("azure", rebind().pipe(Effect.andThen(rediscover)))
+      // Naming an identity, or no longer naming one, rebinds without an Azure credential switch.
+      yield* ctx.event.subscribe({ types: ["config.updated", "provider.updated"] }).pipe(
+        Stream.runForEach(() => rebind().pipe(Effect.flatMap((changed) => (changed ? rediscover : Effect.void)))),
         Effect.forkScoped({ startImmediately: true }),
       )
       // Deployments load in the background so startup never waits on Azure; the catalog serves until they arrive.
+      yield* loading.withPermit(syncPolling)
       yield* rebind().pipe(Effect.andThen(FiberHandle.run(discovery, refresh)), Effect.forkScoped)
-      yield* Effect.sleep(SharedCache.interval).pipe(
-        Effect.andThen(FiberHandle.run(discovery, refresh, { onlyIfMissing: true })),
-        Effect.forever,
-        Effect.forkScoped,
-      )
 
       // Entra bearer tokens are minted per request from the target URL's scope, so they are injected
       // at the transport hooks rather than stored as a credential.
       const bearer = Effect.fn("AzurePlugin.bearer")(function* (url: string) {
-        const connection = yield* ctx.integration.connection.active(Provider.ID.azure)
-        const credential = connection
-          ? yield* ctx.integration.connection.resolve(connection).pipe(Effect.orElseSucceed(() => undefined))
-          : undefined
+        // A provider that names an identity sends that identity's token instead, even with an Azure CLI connection.
+        if ((yield* providers.get(Provider.ID.azure))?.experimental?.identity !== undefined) return
+        const { credential } = yield* activeCredential(ctx, Provider.ID.azure)
         if (credential?.type !== "external" || credential.methodID !== methodID) return
         const target = new URL(url)
         const scope =
@@ -472,7 +481,6 @@ export function make(
         "http.request",
         (evt) =>
           Effect.gen(function* () {
-            if (evt.model.providerID !== Provider.ID.azure) return
             const authorization = yield* bearer(evt.request.url)
             if (!authorization) return
             evt.request.headers.delete("api-key")
@@ -486,7 +494,6 @@ export function make(
         "experimental.ws.handshake",
         (evt) =>
           Effect.gen(function* () {
-            if (evt.model.providerID !== Provider.ID.azure) return
             const authorization = yield* bearer(evt.url)
             if (!authorization) return
             delete evt.headers["api-key"]
@@ -521,6 +528,15 @@ function expandResourceName(baseURL: string, resourceName: string) {
   return baseURL
     .replaceAll("${AZURE_RESOURCE_NAME}", resourceName)
     .replaceAll("${AZURE_COGNITIVE_SERVICES_RESOURCE_NAME}", resourceName)
+}
+
+function azureProvider(provider: { readonly id: string; readonly package: string }) {
+  return provider.id === Provider.ID.azure || provider.package.startsWith("@opencode/ai/providers/azure/")
+}
+
+// API keys and Azure CLI sessions can list deployments; other sign-ins cannot.
+function usable(credential: Credential.Value | undefined): credential is Credential.Key | Credential.External {
+  return credential?.type === "key" || (credential?.type === "external" && credential.methodID === methodID)
 }
 
 // Both the API key and Azure CLI methods store their resource form answer as credential metadata.

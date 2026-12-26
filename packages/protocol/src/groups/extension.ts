@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Copyright (c) 2026 Zevrik Contributors / Beastknight933
+
 import { Extension } from "@opencode/schema/extension"
 import { Mcp } from "@opencode/schema/mcp"
 import { Schema } from "effect"

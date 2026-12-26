@@ -12,7 +12,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Check PR standards
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           script: |
             const pr = context.payload.pull_request;
@@ -26,8 +26,20 @@ jobs:
               return;
             }
 
-            // Check if author is a team member or bot
-            if (login === 'opencode-agent[bot]') return;
+            // Check if author is a team member, exempt bot, or same-repo release branch
+            const exemptBots = new Set(['opencode-agent[bot]', 'github-actions[bot]']);
+            if (exemptBots.has((login || '').toLowerCase())) {
+              console.log(`Skipping: ${login} is an exempt bot`);
+              return;
+            }
+            const repoFullName = `${context.repo.owner}/${context.repo.repo}`.toLowerCase();
+            const isSameRepoRelease =
+              pr.head?.repo?.full_name?.toLowerCase() === repoFullName &&
+              Boolean(pr.head?.ref?.startsWith('release-v'));
+            if (isSameRepoRelease) {
+              console.log(`Skipping: ${pr.head.ref} is a release branch`);
+              return;
+            }
             const { data: file } = await github.rest.repos.getContent({
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -168,7 +180,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Check PR template compliance
-        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           script: |
             const pr = context.payload.pull_request;
@@ -182,8 +194,20 @@ jobs:
               return;
             }
 
-            // Check if author is a team member or bot
-            if (login === 'opencode-agent[bot]') return;
+            // Check if author is a team member, exempt bot, or same-repo release branch
+            const exemptBots = new Set(['opencode-agent[bot]', 'github-actions[bot]']);
+            if (exemptBots.has((login || '').toLowerCase())) {
+              console.log(`Skipping: ${login} is an exempt bot`);
+              return;
+            }
+            const repoFullName = `${context.repo.owner}/${context.repo.repo}`.toLowerCase();
+            const isSameRepoRelease =
+              pr.head?.repo?.full_name?.toLowerCase() === repoFullName &&
+              Boolean(pr.head?.ref?.startsWith('release-v'));
+            if (isSameRepoRelease) {
+              console.log(`Skipping: ${pr.head.ref} is a release branch`);
+              return;
+            }
             const { data: file } = await github.rest.repos.getContent({
               owner: context.repo.owner,
               repo: context.repo.repo,

@@ -1,9 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "@opencode/server",
-  "version": "2.2.5",
+  "version": "2.6.7",
   "type": "module",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/anomalyco/opencode.git",
@@ -21,10 +21,11 @@
   "scripts": {
     "build": "bun run script/build.ts",
     "pack": "bun run script/pack.ts",
-    "test": "bun test --only-failures",
+    "test": "bun run ../core/script/test.ts",
     "typecheck": "bun check --no-script -b",
     "typecheck:tsc": "tsc -b",
-    "probe:workerd": "bun run script/workerd-probe.ts"
+    "probe:workerd": "bun run script/workerd-probe.ts",
+    "probe:workerd-machine-link": "bun run script/workerd-machine-link.ts"
   },
   "dependencies": {
     "@effect/platform-node": "catalog:",
@@ -37,7 +38,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@opencode/pty": "0.4.0",
+    "@opencode/pty": "0.6.1",
     "@opencode/client": "workspace:*",
     "@opencode/plugin": "workspace:*",
     "@tsconfig/bun": "catalog:",

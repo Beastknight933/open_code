@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Copyright (c) 2026 Zevrik Contributors / Beastknight933
+
 export * as ExtensionDetector from "./detector.js"
 
 import path from "path"
@@ -131,7 +134,8 @@ export const detect = Effect.fn("ExtensionDetector.detect")(function* (directory
     if (pkgContent) {
       try {
         const json = JSON.parse(pkgContent)
-        if (json.dependencies?.["@opencode/plugin"] || json.peerDependencies?.["@opencode/plugin"]) {
+        const deps = { ...json.dependencies, ...json.peerDependencies }
+        if (deps["@opencode/plugin"]) {
           return {
             platform: "opencode" as const,
             category: "plugin" as const,
@@ -139,9 +143,41 @@ export const detect = Effect.fn("ExtensionDetector.detect")(function* (directory
             details: "Native OpenCode plugin package",
           }
         }
+        if (json.dsh?.bundle || json.dsh?.profile) {
+          return {
+            platform: "deepseek-harness" as const,
+            category: "plugin" as const,
+            confidence: 1.0,
+            details: json.dsh?.profile
+              ? "DeepSeek Harness profile package"
+              : "DeepSeek Harness Cordis bundle package",
+          }
+        }
+        if (deps["@deepseek-ai/cordis"] || deps["cordis"]) {
+          return {
+            platform: "cordis" as const,
+            category: "plugin" as const,
+            confidence: 0.95,
+            details: "Cordis plugin package (requires deepseek-cordis runtime host)",
+          }
+        }
       } catch {
         // ignore parse error
       }
+    }
+  }
+
+  // DeepSeek Harness / Cordis YAML configuration detection
+  const hasCordisYml = yield* fs.exists(path.join(directory, "cordis.yml")).pipe(Effect.orElseSucceed(() => false))
+  const hasCordisPatchYml = yield* fs
+    .exists(path.join(directory, "cordis.patch.yml"))
+    .pipe(Effect.orElseSucceed(() => false))
+  if (hasCordisYml || hasCordisPatchYml) {
+    return {
+      platform: "deepseek-harness" as const,
+      category: "plugin" as const,
+      confidence: 0.9,
+      details: "DeepSeek Harness Cordis composition configuration",
     }
   }
 
@@ -400,21 +436,47 @@ export const decomposePackage = Effect.fn("ExtensionDetector.decomposePackage")(
     if (content) {
       try {
         const pkg = JSON.parse(content)
-        const isNative = Boolean(pkg.dependencies?.["@opencode/plugin"] || pkg.peerDependencies?.["@opencode/plugin"])
+        const deps = { ...pkg.dependencies, ...pkg.peerDependencies }
+        const isNative = Boolean(deps["@opencode/plugin"])
+        const isDsh = Boolean(pkg.dsh?.bundle || pkg.dsh?.profile)
+        const isCordis = !isDsh && Boolean(deps["@deepseek-ai/cordis"] || deps["cordis"])
+        const pluginPlatform = isNative
+          ? ("opencode" as const)
+          : isDsh
+            ? ("deepseek-harness" as const)
+            : isCordis
+              ? ("cordis" as const)
+              : primaryPlatform
+        const isRuntimeHost = isDsh || isCordis
         components.push({
           id: `${packageId}_plugin_${pkg.name || "main"}`,
           packageId,
           name: pkg.name || path.basename(directory),
           version: pkg.version || "1.0.0",
           category: "plugin" as const,
-          originPlatform: isNative ? ("opencode" as const) : primaryPlatform,
+          originPlatform: pluginPlatform,
           source,
           scope: targetScope,
           description: pkg.description || `Plugin package ${pkg.name}`,
           permissions: { filesystem: ["read", "write"], commands: ["*"] },
           status: "installed" as const,
           enabled: true,
-          executionMode: isNative ? ("native" as const) : ("shim" as const),
+          executionMode: isNative ? ("native" as const) : isRuntimeHost ? ("runtime-host" as const) : ("shim" as const),
+          schemaVersion: isRuntimeHost ? 2 : 1,
+          targetRuntime: isRuntimeHost ? "deepseek-cordis" : isNative ? "zevrik-native" : undefined,
+          runtimeRequirements: isRuntimeHost
+            ? {
+                runtimeID: "deepseek-cordis",
+                nodeRange: "^24.22.3 || >=26.13.1",
+                pinnedCommit: "e018ed8b99eca2bef24dcd5299146e4e9ab002c4",
+              }
+            : undefined,
+          cordisMetadata: isRuntimeHost
+            ? {
+                pluginKind: pkg.dsh?.profile ? "profile" : pkg.dsh?.bundle ? "bundle" : "plugin",
+                bundlePatch: typeof pkg.dsh?.bundle === "string" ? pkg.dsh.bundle : undefined,
+              }
+            : undefined,
           security,
           metadata: { entry: pkg.main || pkg.module || "index.js" },
         })

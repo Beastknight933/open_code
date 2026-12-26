@@ -55,15 +55,57 @@ export const ProjectHandler = HttpApiBuilder.group(Api, "server.project", (handl
         mf.removeFolder({ ...ctx.payload, projectID: ctx.params.projectID }),
       ),
     )
+    .handle("project.folders.setPrimary", (ctx) =>
+      MultiFolderWorkspace.Service.use((mf) => mf.setPrimary(ctx.params.projectID, ctx.payload.directory)),
+    )
+    .handle("project.folders.relink", (ctx) =>
+      MultiFolderWorkspace.Service.use((mf) =>
+        mf.relinkFolder({ ...ctx.payload, projectID: ctx.params.projectID }).pipe(Effect.orDie),
+      ),
+    )
+    .handle("project.folders.tree", (ctx) =>
+      MultiFolderWorkspace.Service.use((mf) =>
+        mf.getUnifiedTree(ctx.params.projectID).pipe(
+          Effect.map((nodes) =>
+            nodes.map((node) => ({
+              ...node,
+              children: node.children ? [...node.children] : undefined,
+            })),
+          ),
+        ),
+      ),
+    )
     .handle("project.attachments.list", (ctx) =>
       ProjectAttachments.Service.use((pa) => pa.list(ctx.params.projectID)),
+    )
+    .handle("project.attachments.search", (ctx) =>
+      ProjectAttachments.Service.use((pa) => pa.search(ctx.params.projectID, ctx.query.q)),
+    )
+    .handle("project.attachments.read", (ctx) =>
+      ProjectAttachments.Service.use((pa) =>
+        pa.readContent(ctx.params.projectID, ctx.params.attachmentID).pipe(Effect.map((content) => ({ content }))),
+      ),
     )
     .handle("project.attachments.add", (ctx) =>
       ProjectAttachments.Service.use((pa) =>
         pa.add({ ...ctx.payload, projectID: ctx.params.projectID }).pipe(Effect.orDie),
       ),
     )
+    .handle("project.attachments.remove", (ctx) =>
+      ProjectAttachments.Service.use((pa) => pa.remove(ctx.params.projectID, ctx.params.attachmentID)),
+    )
     .handle("project.conversations.list", (ctx) =>
       ProjectConversations.Service.use((pc) => pc.list(ctx.params.projectID)),
+    )
+    .handle("project.conversations.create", (ctx) =>
+      ProjectConversations.Service.use((pc) =>
+        pc.create(ctx.params.projectID, ctx.payload.title).pipe(Effect.orDie),
+      ),
+    )
+    .handle("project.conversations.rename", (ctx) =>
+      ProjectConversations.Service.use((pc) => pc.rename(ctx.params.sessionID, ctx.payload.title)),
+    )
+    .handle("project.conversations.archive", (ctx) =>
+      ProjectConversations.Service.use((pc) => pc.archive(ctx.params.sessionID)),
     ),
 )

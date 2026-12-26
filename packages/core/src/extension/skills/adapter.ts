@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Copyright (c) 2026 Zevrik Contributors / Beastknight933
+
 export * as SkillAdapter from "./adapter.js"
 
 import path from "path"
@@ -154,22 +157,41 @@ export const install = Effect.fn("SkillAdapter.install")(function* (
 
   const targetDir = path.join(targetBase, skillId)
 
-  // Copy directory structure safely
-  const files = yield* fs.scan("**/*", {
-    cwd: sourcePath,
-    absolute: false,
-    include: "file",
-    dot: true,
-    ignore: FSUtil.ignoreGlobs,
-  }).pipe(Effect.orElseSucceed(() => []))
+  // Copy directory structure or single skill file safely with containment checks
+  const sourceStat = yield* fs.stat(sourcePath).pipe(Effect.orElseSucceed(() => undefined))
+  if (sourceStat?.type === "File") {
+    const fileName = path.basename(sourcePath)
+    if (ExtensionSecurity.isPathSafe(fileName)) {
+      const dstFile = path.resolve(targetDir, fileName)
+      if (ExtensionSecurity.isContainedWithin(targetDir, dstFile)) {
+        const content = yield* fs.readFile(sourcePath).pipe(Effect.orElseSucceed(() => undefined))
+        if (content) yield* fs.writeWithDirs(dstFile, content)
+      }
+    }
+  } else {
+    const files = yield* fs
+      .scan("**/*", {
+        cwd: sourcePath,
+        absolute: false,
+        include: "file",
+        dot: true,
+        ignore: FSUtil.ignoreGlobs,
+      })
+      .pipe(Effect.orElseSucceed(() => []))
 
-  for (const rel of files) {
-    if (!ExtensionSecurity.isPathSafe(rel)) continue
-    const srcFile = path.join(sourcePath, rel)
-    const dstFile = path.join(targetDir, rel)
-    const content = yield* fs.readFile(srcFile).pipe(Effect.orElseSucceed(() => undefined))
-    if (content) {
-      yield* fs.writeWithDirs(dstFile, content)
+    for (const rel of files) {
+      if (!ExtensionSecurity.isPathSafe(rel)) continue
+      const srcFile = path.resolve(sourcePath, rel)
+      const dstFile = path.resolve(targetDir, rel)
+      if (!ExtensionSecurity.isContainedWithin(sourcePath, srcFile)) continue
+      if (!ExtensionSecurity.isContainedWithin(targetDir, dstFile)) continue
+      const realSrc = yield* fs.resolve(srcFile).pipe(Effect.orElseSucceed(() => srcFile))
+      const realRoot = yield* fs.resolve(sourcePath).pipe(Effect.orElseSucceed(() => sourcePath))
+      if (!ExtensionSecurity.isContainedWithin(realRoot, realSrc)) continue
+      const content = yield* fs.readFile(realSrc).pipe(Effect.orElseSucceed(() => undefined))
+      if (content) {
+        yield* fs.writeWithDirs(dstFile, content)
+      }
     }
   }
 

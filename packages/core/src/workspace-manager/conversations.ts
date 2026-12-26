@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: LicenseRef-MITNC-1.1
+// Copyright (c) 2026 Zevrik Contributors / Beastknight933
+
 export * as ProjectConversations from "./conversations.js"
 
 import { Context, Effect, Layer } from "effect"

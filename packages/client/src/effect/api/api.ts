@@ -14,10 +14,12 @@ import type { SessionInbox } from "@opencode/schema/session-inbox"
 import type { PromptInput } from "@opencode/schema/prompt-input"
 import type { AgentAttachment } from "@opencode/schema/prompt"
 import type { FileDiff } from "@opencode/schema/file-diff"
+import type { Money } from "@opencode/schema/money"
 import type { Form } from "@opencode/schema/form"
 import type { DateTime } from "effect"
-import type { Money } from "@opencode/schema/money"
 import type { Skill } from "@opencode/schema/skill"
+import type { SessionContextUsage } from "@opencode/schema/session-context-usage"
+import type { SessionAsset } from "@opencode/schema/session-asset"
 import type { InstructionEntry } from "@opencode/schema/instruction-entry"
 import type { Schema } from "effect"
 import type { Event } from "@opencode/schema/event"
@@ -25,20 +27,23 @@ import type { EventLog } from "@opencode/schema/event-log"
 import type { Workspace } from "@opencode/schema/workspace"
 import type { Instruction } from "@opencode/schema/instruction"
 import type { Snapshot } from "@opencode/schema/snapshot"
+import type { Credential } from "@opencode/schema/credential"
 import type { Shell } from "@opencode/schema/shell"
 import type { Generate } from "@opencode/schema/generate"
 import type { Provider } from "@opencode/schema/provider"
 import type { Integration } from "@opencode/schema/integration"
 import type { Mcp } from "@opencode/schema/mcp"
 import type { PtyTicket } from "@opencode/schema/pty-ticket"
-import type { Credential } from "@opencode/schema/credential"
 import type { PermissionSaved } from "@opencode/schema/permission-saved"
 import type { FileSystem } from "@opencode/schema/filesystem"
 import type { Command } from "@opencode/schema/command"
 import type { OpenCodeEvent } from "@opencode/protocol/groups/event"
 import type { Pty } from "@opencode/schema/pty"
-import type { Schedule } from "@opencode/schema/schedule"
+import type { BlobStore } from "@opencode/schema/blob-store"
+import type { Automation } from "@opencode/schema/automation"
 import type { Artifact } from "@opencode/schema/artifact"
+import type { Job } from "@opencode/schema/job"
+import type { Push } from "@opencode/schema/push"
 import type { Reference } from "@opencode/schema/reference"
 import type { Worktree } from "@opencode/schema/worktree"
 import type { Vcs } from "@opencode/schema/vcs"
@@ -104,6 +109,8 @@ export type PluginListOperation<E = never> = (input?: PluginListInput) => Effect
 export type PluginGuiInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly id: Plugin.ID
+  readonly include?: "files" | undefined
+  readonly revision?: string | undefined
 }
 export type PluginGuiOutput = { readonly location: Location.PublicRef; readonly data: Plugin.GuiBundle }
 export type PluginGuiOperation<E = never> = (input: PluginGuiInput) => Effect.Effect<PluginGuiOutput, E>
@@ -320,8 +327,22 @@ export type SessionInboxUpdateOperation<E = never> = (
   input: SessionInboxUpdateInput,
 ) => Effect.Effect<SessionInboxUpdateOutput, E>
 
-export type SessionGenerateInput = { readonly sessionID: Session.ID; readonly prompt: string }
-export type SessionGenerateOutput = { readonly text: string }
+export type SessionGenerateInput = {
+  readonly sessionID: Session.ID
+  readonly prompt: string
+  readonly files?: ReadonlyArray<PromptInput.FileAttachment> | undefined
+  readonly skills?: ReadonlyArray<PromptInput.SkillAttachment> | undefined
+}
+export type SessionGenerateOutput = {
+  readonly text: string
+  readonly tokens: {
+    readonly input: number
+    readonly output: number
+    readonly reasoning: number
+    readonly cache: { readonly read: number; readonly write: number }
+  }
+  readonly cost: Money.USD
+}
 export type SessionGenerateOperation<E = never> = (
   input: SessionGenerateInput,
 ) => Effect.Effect<SessionGenerateOutput, E>
@@ -576,6 +597,45 @@ export type ExperimentalSessionWaitOutput = void
 export type ExperimentalSessionWaitOperation<E = never> = (
   input: ExperimentalSessionWaitInput,
 ) => Effect.Effect<ExperimentalSessionWaitOutput, E>
+
+export type ExperimentalSessionContextUsageInput = {
+  readonly sessionID: Session.ID
+  readonly topItems?: number | undefined
+  readonly includeText?: boolean | undefined
+}
+export type ExperimentalSessionContextUsageOutput = SessionContextUsage.Info
+export type ExperimentalSessionContextUsageOperation<E = never> = (
+  input: ExperimentalSessionContextUsageInput,
+) => Effect.Effect<ExperimentalSessionContextUsageOutput, E>
+
+export type ExperimentalSessionContextRawInput = {
+  readonly sessionID: Session.ID
+  readonly includePrompt?: boolean | undefined
+}
+export type ExperimentalSessionContextRawOutput = SessionContextUsage.RawInfo
+export type ExperimentalSessionContextRawOperation<E = never> = (
+  input: ExperimentalSessionContextRawInput,
+) => Effect.Effect<ExperimentalSessionContextRawOutput, E>
+
+export type ExperimentalSessionAssetInput = {
+  readonly sessionID: Session.ID
+  readonly type?: ReadonlyArray<SessionAsset.Type> | undefined
+  readonly order?: SessionAsset.Order | undefined
+  readonly counts?: boolean | undefined
+  readonly source?: SessionAsset.Source | undefined
+  readonly messageID?: SessionMessage.ID | undefined
+  readonly distinct?: boolean | undefined
+  readonly limit?: number | undefined
+  readonly cursor?: SessionAsset.ListCursor | undefined
+}
+export type ExperimentalSessionAssetOutput = {
+  readonly data: ReadonlyArray<SessionAsset.Info>
+  readonly cursor: { readonly next?: SessionAsset.ListCursor | undefined }
+  readonly counts?: SessionAsset.Counts | undefined
+}
+export type ExperimentalSessionAssetOperation<E = never> = (
+  input: ExperimentalSessionAssetInput,
+) => Effect.Effect<ExperimentalSessionAssetOutput, E>
 
 export type ExperimentalSessionInstructionsEntryListInput = { readonly sessionID: Session.ID }
 export type ExperimentalSessionInstructionsEntryListOutput = ReadonlyArray<InstructionEntry.Info>
@@ -973,9 +1033,21 @@ export type ExperimentalSessionLogOutput =
             readonly assistantMessageID: SessionMessage.ID
             readonly agent: Agent.ID
             readonly model: Model.Ref
+            readonly credentialID?: Credential.ID | undefined
             readonly snapshot?: Snapshot.ID | undefined
             readonly started: number
           }
+        }
+      | {
+          readonly id: Event.ID
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown } | undefined
+          readonly type: "session.step.first-token"
+          readonly durable: { readonly aggregateID: string; readonly seq: Event.Seq; readonly version: Event.Version }
+          readonly location?:
+            | { readonly directory: AbsolutePath; readonly workspaceID?: Workspace.ID | undefined }
+            | undefined
+          readonly data: { readonly sessionID: Session.ID; readonly assistantMessageID: SessionMessage.ID }
         }
       | {
           readonly id: Event.ID
@@ -1168,6 +1240,22 @@ export type ExperimentalSessionLogOutput =
           readonly id: Event.ID
           readonly created: number
           readonly metadata?: { readonly [x: string]: unknown } | undefined
+          readonly type: "session.tool.durable"
+          readonly durable: { readonly aggregateID: string; readonly seq: Event.Seq; readonly version: Event.Version }
+          readonly location?:
+            | { readonly directory: AbsolutePath; readonly workspaceID?: Workspace.ID | undefined }
+            | undefined
+          readonly data: {
+            readonly sessionID: Session.ID
+            readonly assistantMessageID: SessionMessage.ID
+            readonly id: string
+            readonly data: Schema.Json
+          }
+        }
+      | {
+          readonly id: Event.ID
+          readonly created: number
+          readonly metadata?: { readonly [x: string]: unknown } | undefined
           readonly type: "session.tool.success"
           readonly durable: { readonly aggregateID: string; readonly seq: Event.Seq; readonly version: Event.Version }
           readonly location?:
@@ -1300,6 +1388,7 @@ export type ExperimentalSessionLogOutput =
             readonly sessionID: Session.ID
             readonly reason: "auto" | "manual"
             readonly model?: Model.Ref | undefined
+            readonly credentialID?: Credential.ID | undefined
             readonly native?: SessionMessage.Native | undefined
             readonly text: string
             readonly cost?: Money.USD | undefined
@@ -1388,7 +1477,7 @@ export type ExperimentalSessionLogOutput =
             | undefined
           readonly data: {
             readonly sessionID: Session.ID
-            readonly source: "title" | "compaction"
+            readonly source: "title" | "compaction" | "generate"
             readonly cost: Money.USD
             readonly tokens: {
               readonly input: number
@@ -1425,6 +1514,9 @@ export interface ExperimentalSessionApi<E = never> {
   readonly export: ExperimentalSessionExportOperation<E>
   readonly skill: ExperimentalSessionSkillOperation<E>
   readonly wait: ExperimentalSessionWaitOperation<E>
+  readonly contextUsage: ExperimentalSessionContextUsageOperation<E>
+  readonly contextRaw: ExperimentalSessionContextRawOperation<E>
+  readonly asset: ExperimentalSessionAssetOperation<E>
   readonly instructions: {
     readonly entry: {
       readonly list: ExperimentalSessionInstructionsEntryListOperation<E>
@@ -1499,6 +1591,55 @@ export type ExperimentalGenerateImageOperation<E = never> = (
   input: ExperimentalGenerateImageInput,
 ) => Effect.Effect<ExperimentalGenerateImageOutput, E>
 
+export type ExperimentalGenerateSpeechInput = {
+  readonly model: Model.Ref
+  readonly text: string
+  readonly voice?: string | undefined
+  readonly format?: string | undefined
+  readonly speed?: number | undefined
+  readonly language?: string | undefined
+  readonly instructions?: string | undefined
+}
+export type ExperimentalGenerateSpeechOutput = globalThis.Uint8Array
+export type ExperimentalGenerateSpeechOperation<E = never> = (
+  input: ExperimentalGenerateSpeechInput,
+) => Effect.Effect<ExperimentalGenerateSpeechOutput, E>
+
+export type ExperimentalGenerateTranscriptionInput = {
+  readonly model: Model.Ref
+  readonly audio: Generate.File
+  readonly images?: ReadonlyArray<Generate.ImageFile> | undefined
+  readonly language?: string | undefined
+  readonly prompt?: string | undefined
+  readonly timestamps?: "segment" | "word" | undefined
+}
+export type ExperimentalGenerateTranscriptionOutput = Generate.TranscriptionResult
+export type ExperimentalGenerateTranscriptionOperation<E = never> = (
+  input: ExperimentalGenerateTranscriptionInput,
+) => Effect.Effect<ExperimentalGenerateTranscriptionOutput, E>
+
+export type ExperimentalGenerateVideoCreateInput = {
+  readonly model: Model.Ref
+  readonly prompt: string
+  readonly start?: Generate.ImageFile | undefined
+  readonly end?: Generate.ImageFile | undefined
+  readonly references?: ReadonlyArray<Generate.File> | undefined
+  readonly duration?: number | undefined
+  readonly aspect?: Generate.VideoAspect | undefined
+  readonly resolution?: Generate.VideoResolution | undefined
+  readonly sound?: boolean | undefined
+}
+export type ExperimentalGenerateVideoCreateOutput = Generate.VideoRunning
+export type ExperimentalGenerateVideoCreateOperation<E = never> = (
+  input: ExperimentalGenerateVideoCreateInput,
+) => Effect.Effect<ExperimentalGenerateVideoCreateOutput, E>
+
+export type ExperimentalGenerateVideoGetInput = { readonly id: Generate.VideoID }
+export type ExperimentalGenerateVideoGetOutput = Generate.VideoJob
+export type ExperimentalGenerateVideoGetOperation<E = never> = (
+  input: ExperimentalGenerateVideoGetInput,
+) => Effect.Effect<ExperimentalGenerateVideoGetOutput, E>
+
 export type ExperimentalGenerateDecisionsInput = {
   readonly model: Model.Ref
   readonly input: ReadonlyArray<Generate.DecisionPart>
@@ -1512,12 +1653,20 @@ export type ExperimentalGenerateDecisionsOperation<E = never> = (
 export interface ExperimentalGenerateApi<E = never> {
   readonly text: ExperimentalGenerateTextOperation<E>
   readonly image: ExperimentalGenerateImageOperation<E>
+  readonly speech: ExperimentalGenerateSpeechOperation<E>
+  readonly transcription: ExperimentalGenerateTranscriptionOperation<E>
+  readonly video: {
+    readonly create: ExperimentalGenerateVideoCreateOperation<E>
+    readonly get: ExperimentalGenerateVideoGetOperation<E>
+  }
   readonly decisions: ExperimentalGenerateDecisionsOperation<E>
 }
 
 export type ExperimentalVoiceModelsOutput = {
   readonly models: ReadonlyArray<{
     readonly model: string
+    readonly name: string
+    readonly engine: string
     readonly provider: string
     readonly transports: ReadonlyArray<"webrtc" | "websocket">
     readonly available: boolean
@@ -1798,6 +1947,32 @@ export type ExperimentalMcpDisconnectOperation<E = never> = (
   input: ExperimentalMcpDisconnectInput,
 ) => Effect.Effect<ExperimentalMcpDisconnectOutput, E>
 
+export type ExperimentalMcpAppResourceInput = {
+  readonly server: string
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly sessionID: Session.ID
+  readonly uri: string
+}
+export type ExperimentalMcpAppResourceOutput = {
+  readonly location: Location.PublicRef
+  readonly data: Mcp.ResourceContent
+}
+export type ExperimentalMcpAppResourceOperation<E = never> = (
+  input: ExperimentalMcpAppResourceInput,
+) => Effect.Effect<ExperimentalMcpAppResourceOutput, E>
+
+export type ExperimentalMcpAppCallInput = {
+  readonly server: string
+  readonly location?: { readonly directory?: string | undefined } | undefined
+  readonly sessionID: Session.ID
+  readonly name: string
+  readonly arguments?: { readonly [x: string]: unknown } | undefined
+}
+export type ExperimentalMcpAppCallOutput = { readonly location: Location.PublicRef; readonly data: Mcp.AppCallResult }
+export type ExperimentalMcpAppCallOperation<E = never> = (
+  input: ExperimentalMcpAppCallInput,
+) => Effect.Effect<ExperimentalMcpAppCallOutput, E>
+
 export type ExperimentalMcpClientTokenInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
   readonly name: string
@@ -1816,6 +1991,10 @@ export interface ExperimentalMcpApi<E = never> {
   readonly remove: ExperimentalMcpRemoveOperation<E>
   readonly connect: ExperimentalMcpConnectOperation<E>
   readonly disconnect: ExperimentalMcpDisconnectOperation<E>
+  readonly app: {
+    readonly resource: ExperimentalMcpAppResourceOperation<E>
+    readonly call: ExperimentalMcpAppCallOperation<E>
+  }
   readonly client: { readonly token: ExperimentalMcpClientTokenOperation<E> }
 }
 
@@ -1897,6 +2076,7 @@ export type ProjectFoldersListOutput = ReadonlyArray<{
   readonly drive?: string | undefined
   readonly vcs?: string | undefined
   readonly status: "active" | "missing" | "unreadable"
+  readonly settings?: { readonly [x: string]: unknown } | undefined
   readonly addedAt: number
 }>
 export type ProjectFoldersListOperation<E = never> = (
@@ -1918,6 +2098,7 @@ export type ProjectFoldersAddOutput = {
   readonly drive?: string | undefined
   readonly vcs?: string | undefined
   readonly status: "active" | "missing" | "unreadable"
+  readonly settings?: { readonly [x: string]: unknown } | undefined
   readonly addedAt: number
 }
 export type ProjectFoldersAddOperation<E = never> = (
@@ -1929,6 +2110,46 @@ export type ProjectFoldersRemoveOutput = boolean
 export type ProjectFoldersRemoveOperation<E = never> = (
   input: ProjectFoldersRemoveInput,
 ) => Effect.Effect<ProjectFoldersRemoveOutput, E>
+
+export type ProjectFoldersSetPrimaryInput = { readonly projectID: Project.ID; readonly directory: AbsolutePath }
+export type ProjectFoldersSetPrimaryOutput = boolean
+export type ProjectFoldersSetPrimaryOperation<E = never> = (
+  input: ProjectFoldersSetPrimaryInput,
+) => Effect.Effect<ProjectFoldersSetPrimaryOutput, E>
+
+export type ProjectFoldersRelinkInput = {
+  readonly projectID: Project.ID
+  readonly oldDirectory: AbsolutePath
+  readonly newDirectory: AbsolutePath
+}
+export type ProjectFoldersRelinkOutput = {
+  readonly id: string
+  readonly projectID: Project.ID
+  readonly path: AbsolutePath
+  readonly name: string
+  readonly isPrimary: boolean
+  readonly drive?: string | undefined
+  readonly vcs?: string | undefined
+  readonly status: "active" | "missing" | "unreadable"
+  readonly settings?: { readonly [x: string]: unknown } | undefined
+  readonly addedAt: number
+}
+export type ProjectFoldersRelinkOperation<E = never> = (
+  input: ProjectFoldersRelinkInput,
+) => Effect.Effect<ProjectFoldersRelinkOutput, E>
+
+export type ProjectFoldersTreeInput = { readonly projectID: Project.ID }
+export type ProjectFoldersTreeOutput = ReadonlyArray<{
+  readonly name: string
+  readonly path: string
+  readonly type: "directory" | "file"
+  readonly isRootFolder?: boolean | undefined
+  readonly status?: ("active" | "missing" | "unreadable") | undefined
+  readonly children?: ReadonlyArray<unknown> | undefined
+}>
+export type ProjectFoldersTreeOperation<E = never> = (
+  input: ProjectFoldersTreeInput,
+) => Effect.Effect<ProjectFoldersTreeOutput, E>
 
 export type ProjectAttachmentsListInput = { readonly projectID: Project.ID }
 export type ProjectAttachmentsListOutput = ReadonlyArray<{
@@ -1949,6 +2170,32 @@ export type ProjectAttachmentsListOutput = ReadonlyArray<{
 export type ProjectAttachmentsListOperation<E = never> = (
   input: ProjectAttachmentsListInput,
 ) => Effect.Effect<ProjectAttachmentsListOutput, E>
+
+export type ProjectAttachmentsSearchInput = { readonly projectID: Project.ID; readonly q: string }
+export type ProjectAttachmentsSearchOutput = ReadonlyArray<{
+  readonly id: string
+  readonly projectID: Project.ID
+  readonly name: string
+  readonly originalPath: string
+  readonly storagePath: string
+  readonly mimeType: string
+  readonly category: "source" | "document" | "data" | "image" | "archive" | "other"
+  readonly size: number
+  readonly createdAt: number
+  readonly updatedAt: number
+  readonly indexed: boolean
+  readonly extractedSummary?: string | undefined
+  readonly metadata: { readonly [x: string]: unknown }
+}>
+export type ProjectAttachmentsSearchOperation<E = never> = (
+  input: ProjectAttachmentsSearchInput,
+) => Effect.Effect<ProjectAttachmentsSearchOutput, E>
+
+export type ProjectAttachmentsReadInput = { readonly projectID: Project.ID; readonly attachmentID: string }
+export type ProjectAttachmentsReadOutput = { readonly content?: string | undefined }
+export type ProjectAttachmentsReadOperation<E = never> = (
+  input: ProjectAttachmentsReadInput,
+) => Effect.Effect<ProjectAttachmentsReadOutput, E>
 
 export type ProjectAttachmentsAddInput = {
   readonly projectID: Project.ID
@@ -1975,6 +2222,12 @@ export type ProjectAttachmentsAddOperation<E = never> = (
   input: ProjectAttachmentsAddInput,
 ) => Effect.Effect<ProjectAttachmentsAddOutput, E>
 
+export type ProjectAttachmentsRemoveInput = { readonly projectID: Project.ID; readonly attachmentID: string }
+export type ProjectAttachmentsRemoveOutput = boolean
+export type ProjectAttachmentsRemoveOperation<E = never> = (
+  input: ProjectAttachmentsRemoveInput,
+) => Effect.Effect<ProjectAttachmentsRemoveOutput, E>
+
 export type ProjectConversationsListInput = { readonly projectID: Project.ID }
 export type ProjectConversationsListOutput = ReadonlyArray<{
   readonly sessionID: Session.ID
@@ -1989,6 +2242,36 @@ export type ProjectConversationsListOperation<E = never> = (
   input: ProjectConversationsListInput,
 ) => Effect.Effect<ProjectConversationsListOutput, E>
 
+export type ProjectConversationsCreateInput = { readonly projectID: Project.ID; readonly title?: string | undefined }
+export type ProjectConversationsCreateOutput = {
+  readonly sessionID: Session.ID
+  readonly projectID: Project.ID
+  readonly title: string
+  readonly createdAt: number
+  readonly updatedAt: number
+  readonly messageCount: number
+  readonly status: "active" | "archived"
+}
+export type ProjectConversationsCreateOperation<E = never> = (
+  input: ProjectConversationsCreateInput,
+) => Effect.Effect<ProjectConversationsCreateOutput, E>
+
+export type ProjectConversationsRenameInput = {
+  readonly projectID: Project.ID
+  readonly sessionID: Session.ID
+  readonly title: string
+}
+export type ProjectConversationsRenameOutput = boolean
+export type ProjectConversationsRenameOperation<E = never> = (
+  input: ProjectConversationsRenameInput,
+) => Effect.Effect<ProjectConversationsRenameOutput, E>
+
+export type ProjectConversationsArchiveInput = { readonly projectID: Project.ID; readonly sessionID: Session.ID }
+export type ProjectConversationsArchiveOutput = boolean
+export type ProjectConversationsArchiveOperation<E = never> = (
+  input: ProjectConversationsArchiveInput,
+) => Effect.Effect<ProjectConversationsArchiveOutput, E>
+
 export interface ProjectApi<E = never> {
   readonly list: ProjectListOperation<E>
   readonly create: ProjectCreateOperation<E>
@@ -1998,20 +2281,39 @@ export interface ProjectApi<E = never> {
     readonly list: ProjectFoldersListOperation<E>
     readonly add: ProjectFoldersAddOperation<E>
     readonly remove: ProjectFoldersRemoveOperation<E>
+    readonly setPrimary: ProjectFoldersSetPrimaryOperation<E>
+    readonly relink: ProjectFoldersRelinkOperation<E>
+    readonly tree: ProjectFoldersTreeOperation<E>
   }
   readonly attachments: {
     readonly list: ProjectAttachmentsListOperation<E>
+    readonly search: ProjectAttachmentsSearchOperation<E>
+    readonly read: ProjectAttachmentsReadOperation<E>
     readonly add: ProjectAttachmentsAddOperation<E>
+    readonly remove: ProjectAttachmentsRemoveOperation<E>
   }
-  readonly conversations: { readonly list: ProjectConversationsListOperation<E> }
+  readonly conversations: {
+    readonly list: ProjectConversationsListOperation<E>
+    readonly create: ProjectConversationsCreateOperation<E>
+    readonly rename: ProjectConversationsRenameOperation<E>
+    readonly archive: ProjectConversationsArchiveOperation<E>
+  }
 }
 
-export type ServerExtensionListOutput = ReadonlyArray<{
+export type ExtensionListOutput = ReadonlyArray<{
   readonly id: string
   readonly name: string
   readonly version: string
   readonly category: "skill" | "mcp" | "rule" | "plugin"
-  readonly originPlatform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+  readonly originPlatform:
+    | "opencode"
+    | "claude"
+    | "codex"
+    | "antigravity"
+    | "cursor"
+    | "deepseek-harness"
+    | "cordis"
+    | "custom"
   readonly source: {
     readonly type: "git" | "local" | "archive" | "builtin"
     readonly location: string
@@ -2040,7 +2342,7 @@ export type ServerExtensionListOutput = ReadonlyArray<{
     | "incompatible"
     | "quarantined"
   readonly enabled: boolean
-  readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed") | undefined
+  readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed" | "runtime-host") | undefined
   readonly packageId?: string | undefined
   readonly entrypoints?: ReadonlyArray<string> | undefined
   readonly dependencies?: ReadonlyArray<string> | undefined
@@ -2070,17 +2372,37 @@ export type ServerExtensionListOutput = ReadonlyArray<{
         readonly timestamp: number
       }
     | undefined
+  readonly schemaVersion?: 1 | 2 | undefined
+  readonly targetRuntime?: string | undefined
+  readonly runtimeRequirements?:
+    | {
+        readonly runtimeID: string
+        readonly minVersion?: string | undefined
+        readonly nodeRange?: string | undefined
+        readonly pinnedCommit?: string | undefined
+        readonly hostCapabilities?: ReadonlyArray<string> | undefined
+      }
+    | undefined
+  readonly cordisMetadata?:
+    | {
+        readonly inject?: ReadonlyArray<string> | undefined
+        readonly provides?: ReadonlyArray<string> | undefined
+        readonly bundlePatch?: string | undefined
+        readonly pluginKind?: "plugin" | "bundle" | "profile" | undefined
+      }
+    | undefined
+  readonly unsupportedFeatures?: ReadonlyArray<string> | undefined
   readonly metadata: { readonly [x: string]: unknown }
   readonly error?: string | undefined
 }>
-export type ServerExtensionListOperation<E = never> = () => Effect.Effect<ServerExtensionListOutput, E>
+export type ExtensionListOperation<E = never> = () => Effect.Effect<ExtensionListOutput, E>
 
-export type ServerExtensionInspectInput = {
+export type ExtensionInspectInput = {
   readonly sourceUrlOrPath: string
   readonly subpath?: string | undefined
   readonly ref?: string | undefined
 }
-export type ServerExtensionInspectOutput = {
+export type ExtensionInspectOutput = {
   readonly source: {
     readonly type: "git" | "local" | "archive" | "builtin"
     readonly location: string
@@ -2088,14 +2410,30 @@ export type ServerExtensionInspectOutput = {
     readonly ref?: string | undefined
     readonly checksum?: string | undefined
   }
-  readonly primaryPlatform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+  readonly primaryPlatform:
+    | "opencode"
+    | "claude"
+    | "codex"
+    | "antigravity"
+    | "cursor"
+    | "deepseek-harness"
+    | "cordis"
+    | "custom"
   readonly manifest?: { readonly [x: string]: unknown } | undefined
   readonly components: ReadonlyArray<{
     readonly id: string
     readonly name: string
     readonly version: string
     readonly category: "skill" | "mcp" | "rule" | "plugin"
-    readonly originPlatform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+    readonly originPlatform:
+      | "opencode"
+      | "claude"
+      | "codex"
+      | "antigravity"
+      | "cursor"
+      | "deepseek-harness"
+      | "cordis"
+      | "custom"
     readonly source: {
       readonly type: "git" | "local" | "archive" | "builtin"
       readonly location: string
@@ -2124,7 +2462,7 @@ export type ServerExtensionInspectOutput = {
       | "incompatible"
       | "quarantined"
     readonly enabled: boolean
-    readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed") | undefined
+    readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed" | "runtime-host") | undefined
     readonly packageId?: string | undefined
     readonly entrypoints?: ReadonlyArray<string> | undefined
     readonly dependencies?: ReadonlyArray<string> | undefined
@@ -2154,6 +2492,26 @@ export type ServerExtensionInspectOutput = {
           readonly timestamp: number
         }
       | undefined
+    readonly schemaVersion?: 1 | 2 | undefined
+    readonly targetRuntime?: string | undefined
+    readonly runtimeRequirements?:
+      | {
+          readonly runtimeID: string
+          readonly minVersion?: string | undefined
+          readonly nodeRange?: string | undefined
+          readonly pinnedCommit?: string | undefined
+          readonly hostCapabilities?: ReadonlyArray<string> | undefined
+        }
+      | undefined
+    readonly cordisMetadata?:
+      | {
+          readonly inject?: ReadonlyArray<string> | undefined
+          readonly provides?: ReadonlyArray<string> | undefined
+          readonly bundlePatch?: string | undefined
+          readonly pluginKind?: "plugin" | "bundle" | "profile" | undefined
+        }
+      | undefined
+    readonly unsupportedFeatures?: ReadonlyArray<string> | undefined
     readonly metadata: { readonly [x: string]: unknown }
     readonly error?: string | undefined
   }>
@@ -2171,17 +2529,25 @@ export type ServerExtensionInspectOutput = {
     readonly timestamp: number
   }
 }
-export type ServerExtensionInspectOperation<E = never> = (
-  input: ServerExtensionInspectInput,
-) => Effect.Effect<ServerExtensionInspectOutput, E>
+export type ExtensionInspectOperation<E = never> = (
+  input: ExtensionInspectInput,
+) => Effect.Effect<ExtensionInspectOutput, E>
 
-export type ServerExtensionProposeAdapterInput = {
+export type ExtensionProposeAdapterInput = {
   readonly cir: {
     readonly id: string
     readonly name: string
     readonly version: string
     readonly category: "skill" | "mcp" | "rule" | "plugin"
-    readonly originPlatform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+    readonly originPlatform:
+      | "opencode"
+      | "claude"
+      | "codex"
+      | "antigravity"
+      | "cursor"
+      | "deepseek-harness"
+      | "cordis"
+      | "custom"
     readonly source: {
       readonly type: "git" | "local" | "archive" | "builtin"
       readonly location: string
@@ -2210,7 +2576,7 @@ export type ServerExtensionProposeAdapterInput = {
       | "incompatible"
       | "quarantined"
     readonly enabled: boolean
-    readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed") | undefined
+    readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed" | "runtime-host") | undefined
     readonly packageId?: string | undefined
     readonly entrypoints?: ReadonlyArray<string> | undefined
     readonly dependencies?: ReadonlyArray<string> | undefined
@@ -2240,13 +2606,41 @@ export type ServerExtensionProposeAdapterInput = {
           readonly timestamp: number
         }
       | undefined
+    readonly schemaVersion?: 1 | 2 | undefined
+    readonly targetRuntime?: string | undefined
+    readonly runtimeRequirements?:
+      | {
+          readonly runtimeID: string
+          readonly minVersion?: string | undefined
+          readonly nodeRange?: string | undefined
+          readonly pinnedCommit?: string | undefined
+          readonly hostCapabilities?: ReadonlyArray<string> | undefined
+        }
+      | undefined
+    readonly cordisMetadata?:
+      | {
+          readonly inject?: ReadonlyArray<string> | undefined
+          readonly provides?: ReadonlyArray<string> | undefined
+          readonly bundlePatch?: string | undefined
+          readonly pluginKind?: "plugin" | "bundle" | "profile" | undefined
+        }
+      | undefined
+    readonly unsupportedFeatures?: ReadonlyArray<string> | undefined
     readonly metadata: { readonly [x: string]: unknown }
     readonly error?: string | undefined
   }
 }
-export type ServerExtensionProposeAdapterOutput = {
+export type ExtensionProposeAdapterOutput = {
   readonly extensionId: string
-  readonly platform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+  readonly platform:
+    | "opencode"
+    | "claude"
+    | "codex"
+    | "antigravity"
+    | "cursor"
+    | "deepseek-harness"
+    | "cordis"
+    | "custom"
   readonly category: "skill" | "mcp" | "rule" | "plugin"
   readonly compatible: boolean
   readonly compatibilityScore: number
@@ -2263,24 +2657,34 @@ export type ServerExtensionProposeAdapterOutput = {
   readonly validationErrors?: ReadonlyArray<string> | undefined
   readonly requiresApproval: boolean
 }
-export type ServerExtensionProposeAdapterOperation<E = never> = (
-  input: ServerExtensionProposeAdapterInput,
-) => Effect.Effect<ServerExtensionProposeAdapterOutput, E>
+export type ExtensionProposeAdapterOperation<E = never> = (
+  input: ExtensionProposeAdapterInput,
+) => Effect.Effect<ExtensionProposeAdapterOutput, E>
 
-export type ServerExtensionInstallInput = {
+export type ExtensionInstallInput = {
   readonly sourceUrlOrPath: string
   readonly subpath?: string | undefined
   readonly ref?: string | undefined
   readonly targetScope: "global" | "project"
   readonly expectedCategory?: ("skill" | "mcp" | "rule" | "plugin") | undefined
   readonly overrideName?: string | undefined
+  readonly projectDirectory?: string | undefined
+  readonly mcpConfig?: { readonly [x: string]: unknown } | undefined
 }
-export type ServerExtensionInstallOutput = {
+export type ExtensionInstallOutput = {
   readonly id: string
   readonly name: string
   readonly version: string
   readonly category: "skill" | "mcp" | "rule" | "plugin"
-  readonly originPlatform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+  readonly originPlatform:
+    | "opencode"
+    | "claude"
+    | "codex"
+    | "antigravity"
+    | "cursor"
+    | "deepseek-harness"
+    | "cordis"
+    | "custom"
   readonly source: {
     readonly type: "git" | "local" | "archive" | "builtin"
     readonly location: string
@@ -2309,7 +2713,7 @@ export type ServerExtensionInstallOutput = {
     | "incompatible"
     | "quarantined"
   readonly enabled: boolean
-  readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed") | undefined
+  readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed" | "runtime-host") | undefined
   readonly packageId?: string | undefined
   readonly entrypoints?: ReadonlyArray<string> | undefined
   readonly dependencies?: ReadonlyArray<string> | undefined
@@ -2339,21 +2743,49 @@ export type ServerExtensionInstallOutput = {
         readonly timestamp: number
       }
     | undefined
+  readonly schemaVersion?: 1 | 2 | undefined
+  readonly targetRuntime?: string | undefined
+  readonly runtimeRequirements?:
+    | {
+        readonly runtimeID: string
+        readonly minVersion?: string | undefined
+        readonly nodeRange?: string | undefined
+        readonly pinnedCommit?: string | undefined
+        readonly hostCapabilities?: ReadonlyArray<string> | undefined
+      }
+    | undefined
+  readonly cordisMetadata?:
+    | {
+        readonly inject?: ReadonlyArray<string> | undefined
+        readonly provides?: ReadonlyArray<string> | undefined
+        readonly bundlePatch?: string | undefined
+        readonly pluginKind?: "plugin" | "bundle" | "profile" | undefined
+      }
+    | undefined
+  readonly unsupportedFeatures?: ReadonlyArray<string> | undefined
   readonly metadata: { readonly [x: string]: unknown }
   readonly error?: string | undefined
 }
-export type ServerExtensionInstallOperation<E = never> = (
-  input: ServerExtensionInstallInput,
-) => Effect.Effect<ServerExtensionInstallOutput, E>
+export type ExtensionInstallOperation<E = never> = (
+  input: ExtensionInstallInput,
+) => Effect.Effect<ExtensionInstallOutput, E>
 
-export type ServerExtensionToggleInput = { readonly id: string; readonly enabled: boolean }
-export type ServerExtensionToggleOutput =
+export type ExtensionToggleInput = { readonly id: string; readonly enabled: boolean }
+export type ExtensionToggleOutput =
   | {
       readonly id: string
       readonly name: string
       readonly version: string
       readonly category: "skill" | "mcp" | "rule" | "plugin"
-      readonly originPlatform: "opencode" | "claude" | "codex" | "antigravity" | "cursor" | "custom"
+      readonly originPlatform:
+        | "opencode"
+        | "claude"
+        | "codex"
+        | "antigravity"
+        | "cursor"
+        | "deepseek-harness"
+        | "cordis"
+        | "custom"
       readonly source: {
         readonly type: "git" | "local" | "archive" | "builtin"
         readonly location: string
@@ -2382,7 +2814,7 @@ export type ServerExtensionToggleOutput =
         | "incompatible"
         | "quarantined"
       readonly enabled: boolean
-      readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed") | undefined
+      readonly executionMode?: ("native" | "adapted" | "shim" | "sandboxed" | "runtime-host") | undefined
       readonly packageId?: string | undefined
       readonly entrypoints?: ReadonlyArray<string> | undefined
       readonly dependencies?: ReadonlyArray<string> | undefined
@@ -2412,16 +2844,36 @@ export type ServerExtensionToggleOutput =
             readonly timestamp: number
           }
         | undefined
+      readonly schemaVersion?: 1 | 2 | undefined
+      readonly targetRuntime?: string | undefined
+      readonly runtimeRequirements?:
+        | {
+            readonly runtimeID: string
+            readonly minVersion?: string | undefined
+            readonly nodeRange?: string | undefined
+            readonly pinnedCommit?: string | undefined
+            readonly hostCapabilities?: ReadonlyArray<string> | undefined
+          }
+        | undefined
+      readonly cordisMetadata?:
+        | {
+            readonly inject?: ReadonlyArray<string> | undefined
+            readonly provides?: ReadonlyArray<string> | undefined
+            readonly bundlePatch?: string | undefined
+            readonly pluginKind?: "plugin" | "bundle" | "profile" | undefined
+          }
+        | undefined
+      readonly unsupportedFeatures?: ReadonlyArray<string> | undefined
       readonly metadata: { readonly [x: string]: unknown }
       readonly error?: string | undefined
     }
   | undefined
-export type ServerExtensionToggleOperation<E = never> = (
-  input: ServerExtensionToggleInput,
-) => Effect.Effect<ServerExtensionToggleOutput, E>
+export type ExtensionToggleOperation<E = never> = (
+  input: ExtensionToggleInput,
+) => Effect.Effect<ExtensionToggleOutput, E>
 
-export type ServerExtensionRollbackInput = { readonly id: string; readonly targetVersion: string }
-export type ServerExtensionRollbackOutput =
+export type ExtensionRollbackInput = { readonly id: string; readonly targetVersion: string }
+export type ExtensionRollbackOutput =
   | {
       readonly id: string
       readonly extensionId: string
@@ -2431,18 +2883,18 @@ export type ServerExtensionRollbackOutput =
       readonly reason: string
     }
   | undefined
-export type ServerExtensionRollbackOperation<E = never> = (
-  input: ServerExtensionRollbackInput,
-) => Effect.Effect<ServerExtensionRollbackOutput, E>
+export type ExtensionRollbackOperation<E = never> = (
+  input: ExtensionRollbackInput,
+) => Effect.Effect<ExtensionRollbackOutput, E>
 
-export type ServerExtensionRemoveInput = { readonly id: string }
-export type ServerExtensionRemoveOutput = boolean
-export type ServerExtensionRemoveOperation<E = never> = (
-  input: ServerExtensionRemoveInput,
-) => Effect.Effect<ServerExtensionRemoveOutput, E>
+export type ExtensionRemoveInput = { readonly id: string }
+export type ExtensionRemoveOutput = boolean
+export type ExtensionRemoveOperation<E = never> = (
+  input: ExtensionRemoveInput,
+) => Effect.Effect<ExtensionRemoveOutput, E>
 
-export type ServerExtensionMcpTestInput = { readonly name: string; readonly config: Mcp.LocalConfig | Mcp.RemoteConfig }
-export type ServerExtensionMcpTestOutput = {
+export type ExtensionMcpTestInput = { readonly name: string; readonly config: Mcp.LocalConfig | Mcp.RemoteConfig }
+export type ExtensionMcpTestOutput = {
   readonly server: string
   readonly transport: "stdio" | "http" | "sse"
   readonly success: boolean
@@ -2460,19 +2912,19 @@ export type ServerExtensionMcpTestOutput = {
     readonly authValid?: boolean | undefined
   }
 }
-export type ServerExtensionMcpTestOperation<E = never> = (
-  input: ServerExtensionMcpTestInput,
-) => Effect.Effect<ServerExtensionMcpTestOutput, E>
+export type ExtensionMcpTestOperation<E = never> = (
+  input: ExtensionMcpTestInput,
+) => Effect.Effect<ExtensionMcpTestOutput, E>
 
-export interface ServerExtensionApi<E = never> {
-  readonly list: ServerExtensionListOperation<E>
-  readonly inspect: ServerExtensionInspectOperation<E>
-  readonly proposeAdapter: ServerExtensionProposeAdapterOperation<E>
-  readonly install: ServerExtensionInstallOperation<E>
-  readonly toggle: ServerExtensionToggleOperation<E>
-  readonly rollback: ServerExtensionRollbackOperation<E>
-  readonly remove: ServerExtensionRemoveOperation<E>
-  readonly mcp: { readonly test: ServerExtensionMcpTestOperation<E> }
+export interface ExtensionApi<E = never> {
+  readonly list: ExtensionListOperation<E>
+  readonly inspect: ExtensionInspectOperation<E>
+  readonly proposeAdapter: ExtensionProposeAdapterOperation<E>
+  readonly install: ExtensionInstallOperation<E>
+  readonly toggle: ExtensionToggleOperation<E>
+  readonly rollback: ExtensionRollbackOperation<E>
+  readonly remove: ExtensionRemoveOperation<E>
+  readonly mcp: { readonly test: ExtensionMcpTestOperation<E> }
 }
 
 export type FormListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
@@ -2678,6 +3130,7 @@ export type EventSubscribeInput = {
         | "session.shell.started"
         | "session.shell.ended"
         | "session.step.started"
+        | "session.step.first-token"
         | "session.step.streamed"
         | "session.step.ended"
         | "session.step.failed"
@@ -2691,6 +3144,7 @@ export type EventSubscribeInput = {
         | "session.tool.input.delta"
         | "session.tool.input.ended"
         | "session.tool.called"
+        | "session.tool.durable"
         | "session.tool.progress"
         | "session.tool.success"
         | "session.tool.failed"
@@ -2723,11 +3177,16 @@ export type EventSubscribeInput = {
         | "shell.created"
         | "shell.exited"
         | "shell.deleted"
+        | "experimental.job.updated"
         | "form.created"
         | "form.replied"
         | "form.cancelled"
         | "websearch.updated"
+        | "experimental.push.updated"
         | "artifact.updated"
+        | "session.asset.added"
+        | "session.asset.updated"
+        | "session.asset.removed"
         | "session.status"
         | "session.idle"
         | "tui.prompt.append"
@@ -2739,6 +3198,7 @@ export type EventSubscribeInput = {
         | "vcs.branch.updated"
         | "mcp.status.changed"
         | "mcp.resources.changed"
+        | "experimental.mcp.event"
         | `${"rpc."}${string}`
       >
     | undefined
@@ -2976,49 +3436,131 @@ export type ExperimentalPersistentPtyConnectTokenOperation<E = never> = (
   input: ExperimentalPersistentPtyConnectTokenInput,
 ) => Effect.Effect<ExperimentalPersistentPtyConnectTokenOutput, E>
 
-export type ExperimentalScheduleCreateInput = {
-  readonly sessionID: Session.ID
-  readonly name?: string | undefined
-  readonly when?: Schedule.WhenInput | undefined
-  readonly if?: Schedule.ConditionInput | undefined
-  readonly until?: Schedule.ConditionInput | undefined
-  readonly ends?: Schedule.Ends | undefined
-  readonly prompt: string
+export type ExperimentalBlobListInput = {
+  readonly sessionID?: Session.ID | undefined
+  readonly mime?: string | undefined
+  readonly limit?: number | undefined
+  readonly cursor?: BlobStore.ListCursor | undefined
 }
-export type ExperimentalScheduleCreateOutput = Schedule.Info
-export type ExperimentalScheduleCreateOperation<E = never> = (
-  input: ExperimentalScheduleCreateInput,
-) => Effect.Effect<ExperimentalScheduleCreateOutput, E>
+export type ExperimentalBlobListOutput = {
+  readonly data: ReadonlyArray<BlobStore.Info>
+  readonly cursor: {
+    readonly previous?: BlobStore.ListCursor | undefined
+    readonly next?: BlobStore.ListCursor | undefined
+  }
+}
+export type ExperimentalBlobListOperation<E = never> = (
+  input?: ExperimentalBlobListInput,
+) => Effect.Effect<ExperimentalBlobListOutput, E>
 
-export type ExperimentalScheduleListInput = { readonly sessionID: Session.ID }
-export type ExperimentalScheduleListOutput = ReadonlyArray<Schedule.Info>
-export type ExperimentalScheduleListOperation<E = never> = (
-  input: ExperimentalScheduleListInput,
-) => Effect.Effect<ExperimentalScheduleListOutput, E>
+export type ExperimentalBlobCreateInput = {
+  readonly name?: string | undefined
+  readonly sessionID?: Session.ID | undefined
+  readonly payload: globalThis.Uint8Array
+}
+export type ExperimentalBlobCreateOutput = BlobStore.Info
+export type ExperimentalBlobCreateOperation<E = never> = (
+  input: ExperimentalBlobCreateInput,
+) => Effect.Effect<ExperimentalBlobCreateOutput, E>
 
-export type ExperimentalScheduleGetInput = { readonly scheduleID: Schedule.ID }
-export type ExperimentalScheduleGetOutput = Schedule.Info
-export type ExperimentalScheduleGetOperation<E = never> = (
-  input: ExperimentalScheduleGetInput,
-) => Effect.Effect<ExperimentalScheduleGetOutput, E>
+export type ExperimentalBlobGetInput = { readonly blobID: BlobStore.ID }
+export type ExperimentalBlobGetOutput = BlobStore.Info
+export type ExperimentalBlobGetOperation<E = never> = (
+  input: ExperimentalBlobGetInput,
+) => Effect.Effect<ExperimentalBlobGetOutput, E>
 
-export type ExperimentalSchedulePauseInput = { readonly scheduleID: Schedule.ID }
-export type ExperimentalSchedulePauseOutput = Schedule.Info
-export type ExperimentalSchedulePauseOperation<E = never> = (
-  input: ExperimentalSchedulePauseInput,
-) => Effect.Effect<ExperimentalSchedulePauseOutput, E>
+export type ExperimentalBlobContentInput = { readonly blobID: BlobStore.ID }
+export type ExperimentalBlobContentOutput = globalThis.Uint8Array
+export type ExperimentalBlobContentOperation<E = never> = (
+  input: ExperimentalBlobContentInput,
+) => Effect.Effect<ExperimentalBlobContentOutput, E>
 
-export type ExperimentalScheduleResumeInput = { readonly scheduleID: Schedule.ID }
-export type ExperimentalScheduleResumeOutput = Schedule.Info
-export type ExperimentalScheduleResumeOperation<E = never> = (
-  input: ExperimentalScheduleResumeInput,
-) => Effect.Effect<ExperimentalScheduleResumeOutput, E>
+export type ExperimentalBlobUpdateInput = {
+  readonly blobID: BlobStore.ID
+  readonly name?: string | undefined
+  readonly metadata?: BlobStore.Metadata | undefined
+}
+export type ExperimentalBlobUpdateOutput = BlobStore.Info
+export type ExperimentalBlobUpdateOperation<E = never> = (
+  input: ExperimentalBlobUpdateInput,
+) => Effect.Effect<ExperimentalBlobUpdateOutput, E>
 
-export type ExperimentalScheduleDeleteInput = { readonly scheduleID: Schedule.ID }
-export type ExperimentalScheduleDeleteOutput = void
-export type ExperimentalScheduleDeleteOperation<E = never> = (
-  input: ExperimentalScheduleDeleteInput,
-) => Effect.Effect<ExperimentalScheduleDeleteOutput, E>
+export type ExperimentalBlobRemoveInput = { readonly blobID: BlobStore.ID }
+export type ExperimentalBlobRemoveOutput = void
+export type ExperimentalBlobRemoveOperation<E = never> = (
+  input: ExperimentalBlobRemoveInput,
+) => Effect.Effect<ExperimentalBlobRemoveOutput, E>
+
+export type ExperimentalBrowserTunnelOutput = boolean
+export type ExperimentalBrowserTunnelOperation<E = never> = () => Effect.Effect<ExperimentalBrowserTunnelOutput, E>
+
+export type ExperimentalAutomationCreateInput = {
+  readonly sessionID?: Session.ID | undefined
+  readonly directory?: string | undefined
+  readonly name: string
+  readonly trigger: Automation.Trigger
+  readonly action: Automation.ActionInput
+  readonly expires?: string | undefined
+  readonly timeout?: string | undefined
+  readonly state?: Schema.Json | undefined
+}
+export type ExperimentalAutomationCreateOutput = Automation.Info
+export type ExperimentalAutomationCreateOperation<E = never> = (
+  input: ExperimentalAutomationCreateInput,
+) => Effect.Effect<ExperimentalAutomationCreateOutput, E>
+
+export type ExperimentalAutomationListInput = {
+  readonly sessionID?: Session.ID | undefined
+  readonly directory?: string | undefined
+}
+export type ExperimentalAutomationListOutput = ReadonlyArray<Automation.Info>
+export type ExperimentalAutomationListOperation<E = never> = (
+  input?: ExperimentalAutomationListInput,
+) => Effect.Effect<ExperimentalAutomationListOutput, E>
+
+export type ExperimentalAutomationGetInput = { readonly automationID: Automation.ID }
+export type ExperimentalAutomationGetOutput = Automation.Info
+export type ExperimentalAutomationGetOperation<E = never> = (
+  input: ExperimentalAutomationGetInput,
+) => Effect.Effect<ExperimentalAutomationGetOutput, E>
+
+export type ExperimentalAutomationUpdateInput = {
+  readonly automationID: Automation.ID
+  readonly name?: string | undefined
+  readonly trigger?: Automation.Trigger | undefined
+  readonly action?: Automation.ActionInput | undefined
+  readonly expires?: string | false | undefined
+  readonly timeout?: string | false | undefined
+  readonly state?: Schema.Json | undefined
+}
+export type ExperimentalAutomationUpdateOutput = Automation.Info
+export type ExperimentalAutomationUpdateOperation<E = never> = (
+  input: ExperimentalAutomationUpdateInput,
+) => Effect.Effect<ExperimentalAutomationUpdateOutput, E>
+
+export type ExperimentalAutomationPauseInput = { readonly automationID: Automation.ID }
+export type ExperimentalAutomationPauseOutput = Automation.Info
+export type ExperimentalAutomationPauseOperation<E = never> = (
+  input: ExperimentalAutomationPauseInput,
+) => Effect.Effect<ExperimentalAutomationPauseOutput, E>
+
+export type ExperimentalAutomationResumeInput = { readonly automationID: Automation.ID }
+export type ExperimentalAutomationResumeOutput = Automation.Info
+export type ExperimentalAutomationResumeOperation<E = never> = (
+  input: ExperimentalAutomationResumeInput,
+) => Effect.Effect<ExperimentalAutomationResumeOutput, E>
+
+export type ExperimentalAutomationRunInput = { readonly automationID: Automation.ID }
+export type ExperimentalAutomationRunOutput = Automation.Info
+export type ExperimentalAutomationRunOperation<E = never> = (
+  input: ExperimentalAutomationRunInput,
+) => Effect.Effect<ExperimentalAutomationRunOutput, E>
+
+export type ExperimentalAutomationDeleteInput = { readonly automationID: Automation.ID }
+export type ExperimentalAutomationDeleteOutput = void
+export type ExperimentalAutomationDeleteOperation<E = never> = (
+  input: ExperimentalAutomationDeleteInput,
+) => Effect.Effect<ExperimentalAutomationDeleteOutput, E>
 
 export type ExperimentalArtifactsProvidersInput = {
   readonly location?: { readonly directory?: string | undefined } | undefined
@@ -3050,6 +3592,7 @@ export type ExperimentalArtifactsCreateInput = {
   readonly files: { readonly [x: string]: string }
   readonly entry?: string | undefined
   readonly provider?: Artifact.ProviderID | undefined
+  readonly visibility?: Artifact.Visibility | undefined
   readonly sessionID?: Session.ID | undefined
 }
 export type ExperimentalArtifactsCreateOutput = { readonly location: Location.PublicRef; readonly data: Artifact.Info }
@@ -3088,6 +3631,554 @@ export type ExperimentalArtifactsDeleteOperation<E = never> = (
   input: ExperimentalArtifactsDeleteInput,
 ) => Effect.Effect<ExperimentalArtifactsDeleteOutput, E>
 
+export type ExperimentalJobListInput = {
+  readonly sessionID?: Session.ID | undefined
+  readonly kind?: Job.Kind | undefined
+  readonly status?: Job.Status | undefined
+  readonly descendants?: boolean | undefined
+}
+export type ExperimentalJobListOutput = ReadonlyArray<Job.Info>
+export type ExperimentalJobListOperation<E = never> = (
+  input?: ExperimentalJobListInput,
+) => Effect.Effect<ExperimentalJobListOutput, E>
+
+export type ExperimentalJobCancelInput = { readonly id: string; readonly quiet?: boolean | undefined }
+export type ExperimentalJobCancelOutput = void
+export type ExperimentalJobCancelOperation<E = never> = (
+  input: ExperimentalJobCancelInput,
+) => Effect.Effect<ExperimentalJobCancelOutput, E>
+
+export type ExperimentalMachineListOutput = ReadonlyArray<{
+  readonly id: string
+  readonly status:
+    | { readonly type: "unpaired" }
+    | { readonly type: "offline" }
+    | {
+        readonly type: "online"
+        readonly os: string
+        readonly arch: string
+        readonly version?: string
+        readonly connection?:
+          | { readonly type: "websocket" }
+          | { readonly type: "iroh"; readonly route?: { readonly path: "direct" | "relayed"; readonly rtt: number } }
+      }
+    | {
+        readonly type: "incompatible"
+        readonly reason:
+          | { readonly type: "protocol-mismatch"; readonly worker: number; readonly server: number }
+          | { readonly type: "protocol-error" }
+      }
+}>
+export type ExperimentalMachineListOperation<E = never> = () => Effect.Effect<ExperimentalMachineListOutput, E>
+
+export type ExperimentalMachineAddInput = {
+  readonly name: string
+  readonly reach: ReadonlyArray<{ readonly type: "url"; readonly url: string }>
+  readonly replace?: boolean | undefined
+}
+export type ExperimentalMachineAddOutput = {
+  readonly name: string
+  readonly join: string
+  readonly expires: number
+  readonly reach: ReadonlyArray<
+    { readonly type: "url"; readonly url: string } | { readonly type: "iroh"; readonly relays?: ReadonlyArray<string> }
+  >
+}
+export type ExperimentalMachineAddOperation<E = never> = (
+  input: ExperimentalMachineAddInput,
+) => Effect.Effect<ExperimentalMachineAddOutput, E>
+
+export type ExperimentalMachineRemoveInput = { readonly name: string }
+export type ExperimentalMachineRemoveOutput = void
+export type ExperimentalMachineRemoveOperation<E = never> = (
+  input: ExperimentalMachineRemoveInput,
+) => Effect.Effect<ExperimentalMachineRemoveOutput, E>
+
+export type ExperimentalMachineUpdateInput = {
+  readonly name: string
+  readonly version?: string | undefined
+  readonly mode?: ("drain" | "force") | undefined
+}
+export type ExperimentalMachineUpdateOutput = {
+  readonly machine: string
+  readonly version: string
+  readonly state: "downloading" | "draining" | "restarting" | "up-to-date"
+  readonly runningProcesses?: number
+  readonly activeForwards?: number
+}
+export type ExperimentalMachineUpdateOperation<E = never> = (
+  input: ExperimentalMachineUpdateInput,
+) => Effect.Effect<ExperimentalMachineUpdateOutput, E>
+
+export type ExperimentalMachineFileTicketInput = { readonly path: string }
+export type ExperimentalMachineFileTicketOutput = { readonly url: string; readonly expires?: number | undefined }
+export type ExperimentalMachineFileTicketOperation<E = never> = (
+  input: ExperimentalMachineFileTicketInput,
+) => Effect.Effect<ExperimentalMachineFileTicketOutput, E>
+
+export type ExperimentalMachineFileReadInput = { readonly path: string; readonly ticket?: string | undefined }
+export type ExperimentalMachineFileReadOutput = globalThis.Uint8Array
+export type ExperimentalMachineFileReadOperation<E = never> = (
+  input: ExperimentalMachineFileReadInput,
+) => Effect.Effect<ExperimentalMachineFileReadOutput, E>
+
+export type ExperimentalMachineFileListInput = { readonly path: string }
+export type ExperimentalMachineFileListOutput = ReadonlyArray<{
+  readonly path: string
+  readonly type: "file" | "directory"
+}>
+export type ExperimentalMachineFileListOperation<E = never> = (
+  input: ExperimentalMachineFileListInput,
+) => Effect.Effect<ExperimentalMachineFileListOutput, E>
+
+export type ExperimentalPushGetOutput = Push.Info
+export type ExperimentalPushGetOperation<E = never> = () => Effect.Effect<ExperimentalPushGetOutput, E>
+
+export type ExperimentalPushDeviceRegisterInput = {
+  readonly deviceID: Push.DeviceID
+  readonly callbackURL: string
+  readonly expiresAt: number
+  readonly publicKey: string
+  readonly platform: Push.Platform
+  readonly name: string
+  readonly settings?: Push.DeviceSettings | undefined
+}
+export type ExperimentalPushDeviceRegisterOutput = Push.Registered
+export type ExperimentalPushDeviceRegisterOperation<E = never> = (
+  input: ExperimentalPushDeviceRegisterInput,
+) => Effect.Effect<ExperimentalPushDeviceRegisterOutput, E>
+
+export type ExperimentalPushDeviceRemoveInput = { readonly deviceID: Push.DeviceID }
+export type ExperimentalPushDeviceRemoveOutput = void
+export type ExperimentalPushDeviceRemoveOperation<E = never> = (
+  input: ExperimentalPushDeviceRemoveInput,
+) => Effect.Effect<ExperimentalPushDeviceRemoveOutput, E>
+
+export type ExperimentalPushDeviceUpdateInput = {
+  readonly deviceID: Push.DeviceID
+  readonly paused?: boolean | undefined
+  readonly settings?: Push.DeviceSettings | undefined
+}
+export type ExperimentalPushDeviceUpdateOutput = Push.Device
+export type ExperimentalPushDeviceUpdateOperation<E = never> = (
+  input: ExperimentalPushDeviceUpdateInput,
+) => Effect.Effect<ExperimentalPushDeviceUpdateOutput, E>
+
+export type ExperimentalPushDeviceSessionSetInput = {
+  readonly deviceID: Push.DeviceID
+  readonly sessionID: Session.ID
+  readonly level: Push.Level
+  readonly until?: number | undefined
+}
+export type ExperimentalPushDeviceSessionSetOutput = Push.Bell
+export type ExperimentalPushDeviceSessionSetOperation<E = never> = (
+  input: ExperimentalPushDeviceSessionSetInput,
+) => Effect.Effect<ExperimentalPushDeviceSessionSetOutput, E>
+
+export type ExperimentalPushDeviceSessionRemoveInput = {
+  readonly deviceID: Push.DeviceID
+  readonly sessionID: Session.ID
+}
+export type ExperimentalPushDeviceSessionRemoveOutput = void
+export type ExperimentalPushDeviceSessionRemoveOperation<E = never> = (
+  input: ExperimentalPushDeviceSessionRemoveInput,
+) => Effect.Effect<ExperimentalPushDeviceSessionRemoveOutput, E>
+
+export type ExperimentalPushSessionSetInput = {
+  readonly sessionID: Session.ID
+  readonly level: Push.Level
+  readonly until?: number | undefined
+}
+export type ExperimentalPushSessionSetOutput = Push.Bell
+export type ExperimentalPushSessionSetOperation<E = never> = (
+  input: ExperimentalPushSessionSetInput,
+) => Effect.Effect<ExperimentalPushSessionSetOutput, E>
+
+export type ExperimentalPushSessionRemoveInput = { readonly sessionID: Session.ID }
+export type ExperimentalPushSessionRemoveOutput = void
+export type ExperimentalPushSessionRemoveOperation<E = never> = (
+  input: ExperimentalPushSessionRemoveInput,
+) => Effect.Effect<ExperimentalPushSessionRemoveOutput, E>
+
+export type ExperimentalPushSettingsSetInput = { readonly paused: boolean; readonly until?: number | undefined }
+export type ExperimentalPushSettingsSetOutput = Push.Settings
+export type ExperimentalPushSettingsSetOperation<E = never> = (
+  input: ExperimentalPushSettingsSetInput,
+) => Effect.Effect<ExperimentalPushSettingsSetOutput, E>
+
+export type ExperimentalSpaceWriteInput = {
+  readonly changes: ReadonlyArray<{ readonly space: string; readonly key: string; readonly value: string | null }>
+}
+export type ExperimentalSpaceWriteOutput = {
+  readonly spaces: ReadonlyArray<{ readonly space: string; readonly revision: number; readonly cursor: string }>
+}
+export type ExperimentalSpaceWriteOperation<E = never> = (
+  input: ExperimentalSpaceWriteInput,
+) => Effect.Effect<ExperimentalSpaceWriteOutput, E>
+
+export type ExperimentalSpaceSyncInput = {
+  readonly spaces: ReadonlyArray<{ readonly space: string; readonly cursor?: string | undefined }>
+}
+export type ExperimentalSpaceSyncOutput = {
+  readonly pages: ReadonlyArray<
+    | {
+        readonly type: "snapshot"
+        readonly space: string
+        readonly epoch: string
+        readonly revision: number
+        readonly entries: ReadonlyArray<{ readonly key: string; readonly value: string }>
+        readonly cursor: string
+        readonly next?: string | undefined
+      }
+    | {
+        readonly type: "delta"
+        readonly space: string
+        readonly epoch: string
+        readonly revision: number
+        readonly entries: ReadonlyArray<{ readonly key: string; readonly value: string }>
+        readonly cursor: string
+        readonly next?: string | undefined
+        readonly deleted: ReadonlyArray<string>
+      }
+  >
+}
+export type ExperimentalSpaceSyncOperation<E = never> = (
+  input: ExperimentalSpaceSyncInput,
+) => Effect.Effect<ExperimentalSpaceSyncOutput, E>
+
+export type ExperimentalSpaceSubscribeInput = {
+  readonly stream: string
+  readonly spaces: ReadonlyArray<{ readonly space: string; readonly cursor: string }>
+}
+export type ExperimentalSpaceSubscribeOutput = void
+export type ExperimentalSpaceSubscribeOperation<E = never> = (
+  input: ExperimentalSpaceSubscribeInput,
+) => Effect.Effect<ExperimentalSpaceSubscribeOutput, E>
+
+export type ExperimentalSpaceUnsubscribeInput = { readonly stream: string; readonly spaces: ReadonlyArray<string> }
+export type ExperimentalSpaceUnsubscribeOutput = void
+export type ExperimentalSpaceUnsubscribeOperation<E = never> = (
+  input: ExperimentalSpaceUnsubscribeInput,
+) => Effect.Effect<ExperimentalSpaceUnsubscribeOutput, E>
+
+export type ExperimentalSpaceResetOutput = void
+export type ExperimentalSpaceResetOperation<E = never> = () => Effect.Effect<ExperimentalSpaceResetOutput, E>
+
+export type ExperimentalRuntimeListOutput = {
+  readonly selected: string
+  readonly data: ReadonlyArray<{
+    readonly id: string
+    readonly name: string
+    readonly description: string
+    readonly version: string
+    readonly pinnedCommit?: string | undefined
+    readonly isDefault: boolean
+    readonly isSelected: boolean
+    readonly capabilities: {
+      readonly streaming: boolean
+      readonly toolCalling: boolean
+      readonly multiStep: boolean
+      readonly sessionRestore: boolean
+      readonly wireCancellation: boolean
+      readonly subagents: boolean
+      readonly cordisPlugins: boolean
+      readonly nativeSkills: boolean
+      readonly mcpServers: boolean
+      readonly approvalCallbacks: boolean
+      readonly userQuestions: boolean
+      readonly resourceAccounting: boolean
+      readonly sandboxEnforcement: "none" | "partial" | "full"
+      readonly notes?: ReadonlyArray<string> | undefined
+    }
+    readonly health: {
+      readonly runtimeID: string
+      readonly status: "ready" | "degraded" | "unavailable" | "stopped"
+      readonly initialized: boolean
+      readonly activeSessions: number
+      readonly message?: string | undefined
+      readonly diagnostics?: { readonly [x: string]: unknown } | undefined
+      readonly checkedAt: number
+    }
+    readonly usage: {
+      readonly inputTokens: number
+      readonly outputTokens: number
+      readonly cacheReadTokens: number
+      readonly cacheWriteTokens: number
+      readonly reasoningTokens: number
+      readonly requests: number
+      readonly toolCalls: number
+      readonly durationMs: number
+      readonly errors: number
+    }
+  }>
+}
+export type ExperimentalRuntimeListOperation<E = never> = () => Effect.Effect<ExperimentalRuntimeListOutput, E>
+
+export type ExperimentalRuntimeStatusInput = { readonly runtimeID?: string | undefined }
+export type ExperimentalRuntimeStatusOutput = ReadonlyArray<{
+  readonly runtimeID: string
+  readonly status: "ready" | "degraded" | "unavailable" | "stopped"
+  readonly initialized: boolean
+  readonly activeSessions: number
+  readonly message?: string | undefined
+  readonly diagnostics?: { readonly [x: string]: unknown } | undefined
+  readonly checkedAt: number
+}>
+export type ExperimentalRuntimeStatusOperation<E = never> = (
+  input?: ExperimentalRuntimeStatusInput,
+) => Effect.Effect<ExperimentalRuntimeStatusOutput, E>
+
+export type ExperimentalRuntimeSelectInput = { readonly runtimeID: string }
+export type ExperimentalRuntimeSelectOutput = {
+  readonly id: string
+  readonly name: string
+  readonly description: string
+  readonly version: string
+  readonly pinnedCommit?: string | undefined
+  readonly isDefault: boolean
+  readonly isSelected: boolean
+  readonly capabilities: {
+    readonly streaming: boolean
+    readonly toolCalling: boolean
+    readonly multiStep: boolean
+    readonly sessionRestore: boolean
+    readonly wireCancellation: boolean
+    readonly subagents: boolean
+    readonly cordisPlugins: boolean
+    readonly nativeSkills: boolean
+    readonly mcpServers: boolean
+    readonly approvalCallbacks: boolean
+    readonly userQuestions: boolean
+    readonly resourceAccounting: boolean
+    readonly sandboxEnforcement: "none" | "partial" | "full"
+    readonly notes?: ReadonlyArray<string> | undefined
+  }
+  readonly health: {
+    readonly runtimeID: string
+    readonly status: "ready" | "degraded" | "unavailable" | "stopped"
+    readonly initialized: boolean
+    readonly activeSessions: number
+    readonly message?: string | undefined
+    readonly diagnostics?: { readonly [x: string]: unknown } | undefined
+    readonly checkedAt: number
+  }
+  readonly usage: {
+    readonly inputTokens: number
+    readonly outputTokens: number
+    readonly cacheReadTokens: number
+    readonly cacheWriteTokens: number
+    readonly reasoningTokens: number
+    readonly requests: number
+    readonly toolCalls: number
+    readonly durationMs: number
+    readonly errors: number
+  }
+}
+export type ExperimentalRuntimeSelectOperation<E = never> = (
+  input: ExperimentalRuntimeSelectInput,
+) => Effect.Effect<ExperimentalRuntimeSelectOutput, E>
+
+export type ExperimentalRuntimeAgentsInput = { readonly runtimeID?: string | undefined }
+export type ExperimentalRuntimeAgentsOutput = ReadonlyArray<{
+  readonly id: string
+  readonly name: string
+  readonly description?: string | undefined
+  readonly runtimeID: string
+  readonly mode: "primary" | "subagent" | "all"
+  readonly source: "native" | "deepseek-cordis" | "plugin"
+}>
+export type ExperimentalRuntimeAgentsOperation<E = never> = (
+  input?: ExperimentalRuntimeAgentsInput,
+) => Effect.Effect<ExperimentalRuntimeAgentsOutput, E>
+
+export type ExperimentalRuntimeRunInput = {
+  readonly sessionID?: string | undefined
+  readonly runtimeID?: string | undefined
+  readonly prompt: string
+  readonly cwd: string
+  readonly agentID?: string | undefined
+  readonly providerID?: string | undefined
+  readonly modelID?: string | undefined
+  readonly allowRuntimeSwitch?: boolean | undefined
+  readonly delegatedPermissions?: Permission.Ruleset | undefined
+}
+export type ExperimentalRuntimeRunOutput = {
+  readonly sessionID: string
+  readonly externalSessionID?: string | undefined
+  readonly runtimeID: string
+  readonly status: "completed" | "failed" | "cancelled" | "queued"
+  readonly output: string
+  readonly error?: string | undefined
+  readonly events: ReadonlyArray<{
+    readonly id: string
+    readonly runtimeID: string
+    readonly sessionID: string
+    readonly externalSessionID?: string | undefined
+    readonly agentID?: string | undefined
+    readonly taskID?: string | undefined
+    readonly timestamp: number
+    readonly kind:
+      | "runtime.initialized"
+      | "runtime.shutdown"
+      | "runtime.error"
+      | "session.created"
+      | "session.restored"
+      | "session.status"
+      | "execution.started"
+      | "execution.completed"
+      | "execution.failed"
+      | "execution.cancelled"
+      | "message.delta"
+      | "message.completed"
+      | "tool.called"
+      | "tool.completed"
+      | "approval.requested"
+      | "approval.decided"
+      | "subagent.started"
+      | "subagent.finished"
+      | "raw"
+    readonly summary?: string | undefined
+    readonly rawEvent?: unknown | undefined
+  }>
+  readonly usage: {
+    readonly inputTokens: number
+    readonly outputTokens: number
+    readonly cacheReadTokens: number
+    readonly cacheWriteTokens: number
+    readonly reasoningTokens: number
+    readonly requests: number
+    readonly toolCalls: number
+    readonly durationMs: number
+    readonly errors: number
+  }
+}
+export type ExperimentalRuntimeRunOperation<E = never> = (
+  input: ExperimentalRuntimeRunInput,
+) => Effect.Effect<ExperimentalRuntimeRunOutput, E>
+
+export type ExperimentalRuntimeOrchestrateInput = {
+  readonly graphID?: string | undefined
+  readonly projectDir: string
+  readonly tasks: ReadonlyArray<{
+    readonly id: string
+    readonly title: string
+    readonly description: string
+    readonly prompt: string
+    readonly agentID?: string | undefined
+    readonly runtimeID?: string | undefined
+    readonly providerID?: string | undefined
+    readonly modelID?: string | undefined
+    readonly blockedBy?: ReadonlyArray<string> | undefined
+    readonly writeScopes?: ReadonlyArray<string> | undefined
+    readonly requiresApproval?: boolean | undefined
+    readonly maxAttempts?: number | undefined
+    readonly delegatedPermissions?: Permission.Ruleset | undefined
+    readonly parentTaskID?: string | undefined
+  }>
+  readonly maxConcurrency?: number | undefined
+  readonly defaultRuntimeID?: string | undefined
+}
+export type ExperimentalRuntimeOrchestrateOutput = {
+  readonly graphID: string
+  readonly status: "completed" | "partial" | "failed" | "cancelled"
+  readonly tasks: ReadonlyArray<{
+    readonly id: string
+    readonly title: string
+    readonly status:
+      | "pending"
+      | "ready"
+      | "awaiting_approval"
+      | "running"
+      | "completed"
+      | "failed"
+      | "cancelled"
+      | "skipped"
+      | "blocked"
+    readonly revision: number
+    readonly attempt: number
+    readonly runtimeID: string
+    readonly agentID?: string | undefined
+    readonly sessionID?: string | undefined
+    readonly blockedBy: ReadonlyArray<string>
+    readonly writeScopes: ReadonlyArray<string>
+    readonly writeScopeWarnings: ReadonlyArray<string>
+    readonly output?: string | undefined
+    readonly error?: string | undefined
+    readonly startedAt?: number | undefined
+    readonly completedAt?: number | undefined
+  }>
+  readonly events: ReadonlyArray<{
+    readonly timestamp: number
+    readonly type:
+      | "graph.started"
+      | "graph.completed"
+      | "graph.cancelled"
+      | "task.ready"
+      | "task.awaiting_approval"
+      | "task.started"
+      | "task.retry"
+      | "task.completed"
+      | "task.failed"
+      | "task.cancelled"
+      | "task.skipped"
+      | "task.blocked"
+      | "scope.conflict_serialized"
+    readonly taskID?: string | undefined
+    readonly runtimeID?: string | undefined
+    readonly detail?: string | undefined
+  }>
+  readonly startedAt: number
+  readonly completedAt: number
+  readonly summary: string
+}
+export type ExperimentalRuntimeOrchestrateOperation<E = never> = (
+  input: ExperimentalRuntimeOrchestrateInput,
+) => Effect.Effect<ExperimentalRuntimeOrchestrateOutput, E>
+
+export type ExperimentalRuntimeAuditInput = { readonly limit?: number | undefined }
+export type ExperimentalRuntimeAuditOutput = ReadonlyArray<{
+  readonly id: string
+  readonly timestamp: number
+  readonly runtimeID: string
+  readonly sessionID: string
+  readonly agentID?: string | undefined
+  readonly taskID?: string | undefined
+  readonly action: string
+  readonly resource: string
+  readonly decision: "allow" | "deny" | "ask"
+  readonly reason?: string | undefined
+  readonly guardID?: string | undefined
+  readonly source: "policy" | "guard" | "approval" | "boundary" | "delegation"
+}>
+export type ExperimentalRuntimeAuditOperation<E = never> = (
+  input?: ExperimentalRuntimeAuditInput,
+) => Effect.Effect<ExperimentalRuntimeAuditOutput, E>
+
+export type ExperimentalRuntimeSessionInspectInput = { readonly sessionID: string }
+export type ExperimentalRuntimeSessionInspectOutput = {
+  readonly sessionID: string
+  readonly binding?:
+    | {
+        readonly runtimeID: string
+        readonly externalSessionID?: string | undefined
+        readonly pinnedCommit?: string | undefined
+        readonly switchedFrom?: string | undefined
+        readonly boundAt: number
+      }
+    | undefined
+  readonly status: "idle" | "running" | "unknown"
+  readonly title?: string | undefined
+  readonly projectID?: string | undefined
+  readonly agent?: string | undefined
+  readonly messageCount: number
+}
+export type ExperimentalRuntimeSessionInspectOperation<E = never> = (
+  input: ExperimentalRuntimeSessionInspectInput,
+) => Effect.Effect<ExperimentalRuntimeSessionInspectOutput, E>
+
+export type ExperimentalLocationScratchOutput = Location.PublicRef
+export type ExperimentalLocationScratchOperation<E = never> = () => Effect.Effect<ExperimentalLocationScratchOutput, E>
+
 export interface ExperimentalApi<E = never> {
   readonly persistentPty: {
     readonly read: ExperimentalPersistentPtyReadOperation<E>
@@ -3101,13 +4192,24 @@ export interface ExperimentalApi<E = never> {
     readonly remove: ExperimentalPersistentPtyRemoveOperation<E>
     readonly connectToken: ExperimentalPersistentPtyConnectTokenOperation<E>
   }
-  readonly schedule: {
-    readonly create: ExperimentalScheduleCreateOperation<E>
-    readonly list: ExperimentalScheduleListOperation<E>
-    readonly get: ExperimentalScheduleGetOperation<E>
-    readonly pause: ExperimentalSchedulePauseOperation<E>
-    readonly resume: ExperimentalScheduleResumeOperation<E>
-    readonly delete: ExperimentalScheduleDeleteOperation<E>
+  readonly blob: {
+    readonly list: ExperimentalBlobListOperation<E>
+    readonly create: ExperimentalBlobCreateOperation<E>
+    readonly get: ExperimentalBlobGetOperation<E>
+    readonly content: ExperimentalBlobContentOperation<E>
+    readonly update: ExperimentalBlobUpdateOperation<E>
+    readonly remove: ExperimentalBlobRemoveOperation<E>
+  }
+  readonly browser: { readonly tunnel: ExperimentalBrowserTunnelOperation<E> }
+  readonly automation: {
+    readonly create: ExperimentalAutomationCreateOperation<E>
+    readonly list: ExperimentalAutomationListOperation<E>
+    readonly get: ExperimentalAutomationGetOperation<E>
+    readonly update: ExperimentalAutomationUpdateOperation<E>
+    readonly pause: ExperimentalAutomationPauseOperation<E>
+    readonly resume: ExperimentalAutomationResumeOperation<E>
+    readonly run: ExperimentalAutomationRunOperation<E>
+    readonly delete: ExperimentalAutomationDeleteOperation<E>
   }
   readonly artifacts: {
     readonly providers: ExperimentalArtifactsProvidersOperation<E>
@@ -3117,6 +4219,53 @@ export interface ExperimentalApi<E = never> {
     readonly update: ExperimentalArtifactsUpdateOperation<E>
     readonly delete: ExperimentalArtifactsDeleteOperation<E>
   }
+  readonly job: { readonly list: ExperimentalJobListOperation<E>; readonly cancel: ExperimentalJobCancelOperation<E> }
+  readonly machine: {
+    readonly list: ExperimentalMachineListOperation<E>
+    readonly add: ExperimentalMachineAddOperation<E>
+    readonly remove: ExperimentalMachineRemoveOperation<E>
+    readonly update: ExperimentalMachineUpdateOperation<E>
+    readonly file: {
+      readonly ticket: ExperimentalMachineFileTicketOperation<E>
+      readonly read: ExperimentalMachineFileReadOperation<E>
+      readonly list: ExperimentalMachineFileListOperation<E>
+    }
+  }
+  readonly push: {
+    readonly get: ExperimentalPushGetOperation<E>
+    readonly device: {
+      readonly register: ExperimentalPushDeviceRegisterOperation<E>
+      readonly remove: ExperimentalPushDeviceRemoveOperation<E>
+      readonly update: ExperimentalPushDeviceUpdateOperation<E>
+      readonly session: {
+        readonly set: ExperimentalPushDeviceSessionSetOperation<E>
+        readonly remove: ExperimentalPushDeviceSessionRemoveOperation<E>
+      }
+    }
+    readonly session: {
+      readonly set: ExperimentalPushSessionSetOperation<E>
+      readonly remove: ExperimentalPushSessionRemoveOperation<E>
+    }
+    readonly settings: { readonly set: ExperimentalPushSettingsSetOperation<E> }
+  }
+  readonly space: {
+    readonly write: ExperimentalSpaceWriteOperation<E>
+    readonly sync: ExperimentalSpaceSyncOperation<E>
+    readonly subscribe: ExperimentalSpaceSubscribeOperation<E>
+    readonly unsubscribe: ExperimentalSpaceUnsubscribeOperation<E>
+    readonly reset: ExperimentalSpaceResetOperation<E>
+  }
+  readonly runtime: {
+    readonly list: ExperimentalRuntimeListOperation<E>
+    readonly status: ExperimentalRuntimeStatusOperation<E>
+    readonly select: ExperimentalRuntimeSelectOperation<E>
+    readonly agents: ExperimentalRuntimeAgentsOperation<E>
+    readonly run: ExperimentalRuntimeRunOperation<E>
+    readonly orchestrate: ExperimentalRuntimeOrchestrateOperation<E>
+    readonly audit: ExperimentalRuntimeAuditOperation<E>
+    readonly sessionInspect: ExperimentalRuntimeSessionInspectOperation<E>
+  }
+  readonly location: { readonly scratch: ExperimentalLocationScratchOperation<E> }
 }
 
 export type ShellListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
@@ -3349,6 +4498,19 @@ export interface ExperimentalUsageApi<E = never> {
   readonly limits: ExperimentalUsageLimitsOperation<E>
 }
 
+export type ExperimentalFlagGetInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
+export type ExperimentalFlagGetOutput = {
+  readonly location: Location.PublicRef
+  readonly data: { readonly [x: string]: boolean }
+}
+export type ExperimentalFlagGetOperation<E = never> = (
+  input?: ExperimentalFlagGetInput,
+) => Effect.Effect<ExperimentalFlagGetOutput, E>
+
+export interface ExperimentalFlagApi<E = never> {
+  readonly get: ExperimentalFlagGetOperation<E>
+}
+
 export type ConfigGetInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 export type ConfigGetOutput = ReadonlyArray<Config.Entry>
 export type ConfigGetOperation<E = never> = (input?: ConfigGetInput) => Effect.Effect<ConfigGetOutput, E>
@@ -3368,10 +4530,14 @@ export interface ConfigApi<E = never> {
   readonly update: ExperimentalConfigUpdateOperation<E>
 }
 
-export type ExperimentalConfigUpdateInput = { readonly shell: string | null }
+export type ExperimentalConfigUpdateInput = {
+  readonly shell?: string | null | undefined
+  readonly agents?: { readonly [x: string]: { readonly model?: string | null | undefined } } | undefined
+  readonly experimental?: { readonly mcp_apps?: boolean | null | undefined } | undefined
+}
 export type ExperimentalConfigUpdateOutput = void
 export type ExperimentalConfigUpdateOperation<E = never> = (
-  input: ExperimentalConfigUpdateInput,
+  input?: ExperimentalConfigUpdateInput,
 ) => Effect.Effect<ExperimentalConfigUpdateOutput, E>
 
 export interface ExperimentalConfigApi<E = never> {
@@ -3624,6 +4790,7 @@ export interface AppApi<E = never> {
     readonly file: ExperimentalFileApi<E>
     readonly migration: ExperimentalMigrationApi<E>
     readonly usage: ExperimentalUsageApi<E>
+    readonly flag: ExperimentalFlagApi<E>
     readonly config: ExperimentalConfigApi<E>
   }
   readonly message: MessageApi<E>
@@ -3633,7 +4800,7 @@ export interface AppApi<E = never> {
   readonly mcp: McpApi<E>
   readonly credential: CredentialApi<E>
   readonly project: ProjectApi<E>
-  readonly "server.extension": ServerExtensionApi<E>
+  readonly extension: ExtensionApi<E>
   readonly form: FormApi<E>
   readonly permission: PermissionApi<E>
   readonly file: FileApi<E>

@@ -1,0 +1,7 @@
+{
+  "title": "Project Attachments",
+  "description": "Attach, index, search, preview, and manage persistent project documents under .opencode/attachments/.",
+  "command.open": "Open Project Attachments",
+  "action.add": "Add Attachment",
+  "action.refresh": "Refresh"
+}
